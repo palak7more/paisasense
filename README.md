@@ -82,18 +82,34 @@ Read the new file in `migrations/versions/` to check it, then restart the app (o
 
 ## Put it online (demo)
 
-`render.yaml` describes a free demo on [Render](https://render.com): the web app plus a PostgreSQL database.
+The app can run on **Vercel** (`vercel.json`) or **Render** (`render.yaml`). Both need a PostgreSQL database, because the app's server has no lasting disk for a SQLite file. Nothing goes online until you connect the repository yourself.
 
-1. Sign in to Render with GitHub.
-2. Choose **New > Blueprint** and pick this repository.
-3. Click **Apply**. Render installs the libraries, makes a random `SECRET_KEY`, connects the database and starts the app. Tables are made by the migrations on first start.
+### Vercel
 
-The demo has `DEMO_MODE=true`, which adds two made-up users and shows their login on the login page: `asha@demo.example` / `demo-pass-123`.
+Vercel runs the app as a serverless function: `api/index.py` loads it, and `vercel.json` sends every request there.
 
-Good to know about the free plan:
+1. Sign in to [Vercel](https://vercel.com) with GitHub.
+2. **Add New > Project**, import this repository, but do not deploy yet.
+3. Add a database: **Storage > Create Database > Neon (Postgres)**, free plan, and connect it to the project. This sets `DATABASE_URL` for you.
+4. In **Settings > Environment Variables** add:
+   - `SECRET_KEY`: a long random value, e.g. from `python -c "import secrets; print(secrets.token_urlsafe(32))"`
+   - `DEMO_MODE`: `true` (adds the made-up demo users)
+5. **Deploy**. Tables are made by the migrations when the app first starts.
 
-- The app sleeps after about 15 minutes with no visits, so the first visit after that takes up to a minute.
-- Free databases are deleted after a while and have no backups.
+On Vercel, the login limits are kept per running copy of the app, so they are weaker than on one server.
+
+### Render
+
+1. Sign in to [Render](https://render.com) with GitHub.
+2. Choose **New > Blueprint**, pick this repository and click **Apply**. Render makes the database and `SECRET_KEY` for you.
+
+The free plan sleeps after about 15 minutes with no visits, so the next visit takes up to a minute.
+
+### For both
+
+With `DEMO_MODE=true` the login page shows the demo login: `asha@demo.example` / `demo-pass-123`.
+
+- Free databases have no backups and may be deleted after a while.
 - Anyone with the link can sign in as the demo user. **Never enter real spends or bank messages in the demo.**
 
 Before using it for real: set `DEMO_MODE` to `false`, use a paid database with backups, and remove the demo users.
@@ -199,7 +215,7 @@ Also: logging in is limited to 5 tries a minute per email and 20 a minute per IP
 
 ## Not built (on purpose)
 
-Android app, location suggestions, real payments, linking bank accounts. (Online deployment is only a demo, above.)
+Android app, location suggestions, real payments, linking bank accounts. (Putting it online is only for a demo, above.)
 
 ## Good to know
 

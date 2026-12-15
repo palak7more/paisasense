@@ -22,12 +22,20 @@ from app.routes import budgets, categories, dashboard, family, goals, sms, spend
 from app.templating import render
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    run_migrations()  # runs once when the server starts: applies any new migrations
+def prepare_database() -> None:
+    """Applies any new migrations, and in demo mode adds the demo accounts.
+
+    Safe to run more than once: both steps do nothing if there is nothing to do.
+    """
+    run_migrations()
     if DEMO_MODE:
         from app import demo
-        demo.main()  # adds the made-up demo accounts (does nothing if they already exist)
+        demo.main()  # does nothing if the demo accounts already exist
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    prepare_database()  # runs once when the server starts
     yield
 
 

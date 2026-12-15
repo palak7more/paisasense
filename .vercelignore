@@ -1,0 +1,8 @@
+# Never upload these to Vercel (the same as .gitignore, plus files the app does not need).
+.env
+venv/
+*.db
+__pycache__/
+.pytest_cache/
+tests/
+docs/
