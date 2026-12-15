@@ -4,6 +4,27 @@ A money app for one person and their family in India. It records spends, shows w
 
 Built with Python, FastAPI, SQLModel, SQLite, Jinja2 pages, plain CSS and a little plain JavaScript.
 
+## Screenshots
+
+Made with the made-up demo data (`python -m app.demo`).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="250" alt="Personal dashboard: this month's spending, a limit-crossed alert and nudges"><br><b>Home</b></td>
+    <td align="center"><img src="docs/screenshots/add.png" width="250" alt="Add spend: amount, category tiles, Personal or Family"><br><b>Add spend</b></td>
+    <td align="center"><img src="docs/screenshots/goals.png" width="250" alt="Savings goals with progress and the amount to save each day"><br><b>Goals</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/family.png" width="250" alt="Family dashboard: total family spending, members and shared bills"><br><b>Family</b></td>
+    <td align="center"><img src="docs/screenshots/login.png" width="250" alt="Log in page"><br><b>Log in</b></td>
+    <td></td>
+  </tr>
+</table>
+
+On a laptop the dashboard uses two columns:
+
+<img src="docs/screenshots/dashboard-laptop.png" alt="Dashboard on a laptop: spending chart, category donut, limits and recent spends">
+
 ## Run it
 
 You need Python 3.10 or newer.
