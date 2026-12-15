@@ -137,7 +137,7 @@ At most 3 nudges, most urgent first: a category over its limit, a family bill du
 | Normal code does all the maths. AI never calculates | There is no AI in the app. Every amount comes from `services/` | — |
 | Asia/Kolkata time zone | All "today" and "now" values come from `clock.py`, which uses Asia/Kolkata | — |
 
-Also: personal API tokens are random and stored only as a SHA-256 hash; the app refuses to start without a real `SECRET_KEY`; browser errors show a friendly page with no internal details, while the API answers in JSON.
+Also: logging in is limited to 5 tries a minute per email and 20 a minute per IP address; personal API tokens are random and stored only as a SHA-256 hash; the app refuses to start without a real `SECRET_KEY`; browser errors show a friendly page with no internal details, while the API answers in JSON.
 
 ## Not built (on purpose)
 
@@ -148,4 +148,3 @@ Android app, location suggestions, online deployment, real payments, linking ban
 - The session lives in a signed cookie. Logging out clears it from the browser, but a copy stolen earlier stays valid until it expires (7 days). A server-side session table would fix this.
 - Rate limits are kept in memory, so they reset when the server restarts and would not be shared across several servers.
 - SQLite creates new tables automatically but does not change existing ones. After a change to an existing table, delete `paisasense.db` (or use a migration tool such as Alembic).
-- Login attempts are not rate-limited yet.

@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 from app.csrf import verify_csrf
 from app.database import get_session
 from app.models import User
+from app.rate_limit import login_email_limiter, login_ip_limiter
 from app.templating import render
 
 router = APIRouter()
@@ -125,6 +126,13 @@ def login(
     session: Session = Depends(get_session),
 ):
     email = normalise_email(email)
+
+    # Check the limits before looking at the password, so blocked tries learn nothing.
+    ip = request.client.host if request.client else "unknown"
+    if not login_ip_limiter.allow(ip) or not login_email_limiter.allow(email):
+        return render(request, "login.html", status_code=429, email=email,
+                      errors=["Too many tries. Wait a minute and try again."])
+
     user = session.exec(select(User).where(User.email == email)).first()
 
     if user is None:

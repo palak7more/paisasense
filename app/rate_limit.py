@@ -34,3 +34,8 @@ class RateLimiter:
 
 sms_limiter = RateLimiter(max_requests=20, per_seconds=60)
 join_limiter = RateLimiter(max_requests=10, per_seconds=60)  # family invite codes
+
+# Log in: per email, so nobody can guess one account's password quickly,
+# and per IP address, so one machine cannot try many accounts.
+login_email_limiter = RateLimiter(max_requests=5, per_seconds=60)
+login_ip_limiter = RateLimiter(max_requests=20, per_seconds=60)

@@ -134,3 +134,30 @@ def test_login_starts_a_fresh_session(client):
     sign_up(client)
     after = csrf_from(client.get("/").text)
     assert before != after
+
+
+# ---------------------------------------------------------------- login rate limiting
+
+def test_too_many_login_tries_for_one_email_are_blocked(client):
+    sign_up(client)
+    log_out(client)
+    for _ in range(5):
+        assert log_in(client, password="wrong-password").status_code == 400
+    blocked = log_in(client)  # even the right password is refused while blocked
+    assert blocked.status_code == 429
+    assert "Too many tries" in blocked.text
+    assert client.get("/", follow_redirects=False).status_code == 303  # not logged in
+
+
+def test_email_limit_is_per_email(client):
+    for _ in range(5):
+        log_in(client, email="someone@example.com", password="wrong-password")
+    sign_up(client)
+    log_out(client)
+    assert log_in(client).status_code == 303  # a different email still works
+
+
+def test_too_many_login_tries_from_one_ip_are_blocked(client):
+    codes = [log_in(client, email=f"guess{n}@example.com").status_code for n in range(21)]
+    assert codes[:20] == [400] * 20
+    assert codes[20] == 429
