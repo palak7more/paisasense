@@ -1,5 +1,7 @@
 # PaisaSense
 
+[![Tests](https://github.com/palak7more/paisasense/actions/workflows/tests.yml/badge.svg)](https://github.com/palak7more/paisasense/actions/workflows/tests.yml)
+
 A money app for one person and their family in India. It records spends, shows where the money goes, warns before you overspend, and helps a family manage bills and savings goals.
 
 Built with Python, FastAPI, SQLModel, SQLite, Jinja2 pages, plain CSS and a little plain JavaScript.
@@ -27,7 +29,7 @@ On a laptop the dashboard uses two columns:
 
 ## Run it
 
-You need Python 3.10 or newer.
+You need Python 3.11 or newer.
 
 ```
 python -m venv venv
@@ -61,6 +63,8 @@ This adds two made-up people in one family, with spends, limits, goals and bills
 ```
 python -m pytest
 ```
+
+GitHub runs the same tests automatically on every push and pull request, on Python 3.11 and 3.14 (`.github/workflows/tests.yml`).
 
 ### Changing the database (migrations)
 
