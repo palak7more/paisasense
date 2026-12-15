@@ -1,8 +1,9 @@
+import pytest
 from sqlmodel import select
 
 from app.auth import hash_password, signup_errors, verify_password
 from app.models import User
-from tests.conftest import csrf_from, log_in, log_out, sign_up
+from tests.conftest import TEST_DATABASE_URL, csrf_from, log_in, log_out, sign_up
 
 
 # ---------------------------------------------------------------- plain functions
@@ -207,6 +208,9 @@ def test_expired_session_needs_login_again(client, session):
     assert client.get("/", follow_redirects=False).headers["location"] == "/login"
 
 
+# PostgreSQL never lets a session point at a missing user, so this case can only be set up in SQLite.
+@pytest.mark.skipif(TEST_DATABASE_URL != "", reason="impossible in PostgreSQL")
+@pytest.mark.no_foreign_keys
 def test_deleted_user_is_logged_out(client, session):
     # A session for a user that no longer exists must not log anyone in.
     from app.models import UserSession

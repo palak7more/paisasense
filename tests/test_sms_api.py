@@ -185,3 +185,14 @@ def test_other_user_cannot_categorise_my_spend(client, other_client, session):
     assert response.status_code == 404
     session.expire_all()
     assert session.get(Spend, spend.id).category_id is None
+
+
+def test_deleting_an_sms_spend_keeps_its_receipt(client, session):
+    sign_up(client)
+    token = make_token(client)
+    spend_id = send(client, token, SWIGGY).json()["spend_id"]
+    page = client.get(f"/spends/{spend_id}/edit").text
+    assert client.post(f"/spends/{spend_id}/delete", data={"csrf_token": csrf_from(page)}).status_code == 200
+    assert session.exec(select(Spend)).all() == []
+    assert session.exec(select(SmsReceipt)).one().spend_id is None
+    assert send(client, token, SWIGGY).json()["status"] == "duplicate"   # still not saved twice

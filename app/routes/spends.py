@@ -15,7 +15,7 @@ from app.auth import current_user
 from app.clock import today_ist
 from app.csrf import verify_csrf
 from app.database import get_session
-from app.models import Spend, User
+from app.models import SmsReceipt, Spend, User
 from app.routes.categories import own_category, remember_choice, user_categories
 from app.services.money import paise_to_input, parse_rupees
 from app.services.months import month_start, next_month_start, parse_month, previous_month_start
@@ -184,6 +184,11 @@ def delete_spend(spend_id: int, user: User = Depends(current_user),
                  session: Session = Depends(get_session)):
     spend = own_spend(session, user, spend_id)
     month = spend.spent_on.strftime("%Y-%m")
+    # Keep the SMS receipt, so the same message is not saved again, but unlink it from the spend.
+    for receipt in session.exec(select(SmsReceipt).where(SmsReceipt.spend_id == spend.id)).all():
+        receipt.spend_id = None
+        session.add(receipt)
+    session.flush()  # the database must see the unlink before the spend is deleted
     session.delete(spend)
     session.commit()
     return RedirectResponse(f"/spends?month={month}", status_code=303)

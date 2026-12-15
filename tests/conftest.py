@@ -17,6 +17,7 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy import event
 from sqlalchemy.pool import StaticPool
 
 from app import models  # noqa: F401  (registers the tables)
@@ -34,14 +35,21 @@ def fresh_rate_limits():
     login_ip_limiter.reset()
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "no_foreign_keys: let SQLite skip foreign-key checks in this test")
+
+
 @pytest.fixture
-def session():
+def session(request):
     if TEST_DATABASE_URL:
         engine = create_engine(normalise_database_url(TEST_DATABASE_URL))
         SQLModel.metadata.drop_all(engine)
     else:
         # StaticPool keeps one connection open, so the in-memory database lives for the whole test.
         engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        # PostgreSQL always checks foreign keys; make SQLite check them too, so tests behave the same.
+        if not request.node.get_closest_marker("no_foreign_keys"):
+            event.listen(engine, "connect", lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"))
     SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
         yield s

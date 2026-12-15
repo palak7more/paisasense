@@ -265,6 +265,7 @@ def delete_bill(bill_id: int, user: User = Depends(current_user), session: Sessi
         raise HTTPException(status_code=403, detail="Only the person who added this bill can delete it.")
     for share in session.exec(select(BillShare).where(BillShare.bill_id == bill.id)).all():
         session.delete(share)
+    session.flush()  # the shares point at the bill, so they must go first
     session.delete(bill)
     session.commit()
     return RedirectResponse("/family", status_code=303)
