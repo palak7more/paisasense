@@ -16,7 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
 from app.auth import SESSION_DAYS, LoginRequired
-from app.config import DEMO_MODE, SECRET_KEY, SESSION_COOKIE_SECURE
+from app.config import DEMO_MODE, ON_VERCEL, SECRET_KEY, SESSION_COOKIE_SECURE
 from app.database import run_migrations
 from app.routes import budgets, categories, dashboard, family, goals, sms, spends
 from app.templating import render
@@ -40,6 +40,11 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PaisaSense", lifespan=lifespan)
+
+# Vercel finds this file by itself and runs `app` as a serverless function. It may
+# not run the startup step above, so prepare the database as soon as the app loads.
+if ON_VERCEL:
+    prepare_database()
 
 # The cookie carries a random session id (checked against the UserSession table
 # in auth.py) and the CSRF token. It is signed, so the browser can carry it but

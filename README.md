@@ -82,11 +82,11 @@ Read the new file in `migrations/versions/` to check it, then restart the app (o
 
 ## Put it online (demo)
 
-The app can run on **Vercel** (`vercel.json`) or **Render** (`render.yaml`). Both need a PostgreSQL database, because the app's server has no lasting disk for a SQLite file. Nothing goes online until you connect the repository yourself.
+The app can run on **Vercel** or **Render** (`render.yaml`). Both need a PostgreSQL database, because the app's server has no lasting disk for a SQLite file. Nothing goes online until you connect the repository yourself.
 
 ### Vercel
 
-Vercel runs the app as a serverless function: `api/index.py` loads it, and `vercel.json` sends every request there.
+Vercel finds `app` in `app/main.py` by itself and runs it as a serverless function, so no Vercel config file is needed. When it runs there (`VERCEL=1`), the app prepares the database as it loads.
 
 1. Sign in to [Vercel](https://vercel.com) with GitHub.
 2. **Add New > Project**, import this repository, but do not deploy yet.
@@ -95,6 +95,7 @@ Vercel runs the app as a serverless function: `api/index.py` loads it, and `verc
    - `SECRET_KEY`: a long random value, e.g. from `python -c "import secrets; print(secrets.token_urlsafe(32))"`
    - `DEMO_MODE`: `true` (adds the made-up demo users)
 5. **Deploy**. Tables are made by the migrations when the app first starts.
+   Settings added later only apply after **Deployments > ⋯ > Redeploy**.
 
 On Vercel, the login limits are kept per running copy of the app, so they are weaker than on one server.
 

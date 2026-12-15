@@ -20,12 +20,21 @@ def normalise_database_url(url: str) -> str:
     return url
 
 
+# Vercel sets VERCEL=1 when the app runs there.
+ON_VERCEL = os.getenv("VERCEL", "") == "1"
+
+if ON_VERCEL and not os.getenv("DATABASE_URL"):
+    raise RuntimeError(
+        "DATABASE_URL is not set. Vercel cannot keep a SQLite file: connect a Neon Postgres "
+        "database to the project (Storage tab), then redeploy."
+    )
 DATABASE_URL = normalise_database_url(os.getenv("DATABASE_URL", "sqlite:///./paisasense.db"))
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 if not SECRET_KEY or SECRET_KEY == "change-me":
     raise RuntimeError(
-        "SECRET_KEY is not set. Copy .env.example to .env and put a long random value in it."
+        "SECRET_KEY is not set. Copy .env.example to .env and put a long random value in it "
+        "(online: add it to the host's environment variables, then redeploy)."
     )
 
 SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "true").lower() == "true"
