@@ -6,6 +6,7 @@ itsdangerous==2.2.0        # signs the session cookie so it cannot be faked
 
 # Database
 sqlmodel==0.0.50
+alembic==1.20.1           # database migrations: changes tables step by step
 
 # Pages
 Jinja2==3.1.6

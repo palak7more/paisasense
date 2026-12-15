@@ -17,7 +17,7 @@ from sqlmodel import Session, select
 
 from app.auth import hash_password
 from app.clock import today_ist
-from app.database import create_db_and_tables, engine
+from app.database import engine, run_migrations
 from app.models import Bill, BillShare, Budget, Family, FamilyMember, Goal, PayeeChoice, Spend, User
 from app.routes.categories import user_categories
 from app.services.months import month_start, previous_month_start
@@ -62,7 +62,7 @@ def add_spends(session: Session, user: User, rng: random.Random, start, end, cou
 
 
 def main() -> None:
-    create_db_and_tables()
+    run_migrations()
     rng = random.Random(42)  # same "random" data every time
     today = today_ist()
 

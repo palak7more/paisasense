@@ -41,6 +41,18 @@ This adds two made-up people in one family, with spends, limits, goals and bills
 python -m pytest
 ```
 
+### Changing the database (migrations)
+
+Tables are created and changed only by Alembic migrations in `migrations/versions/`. The app applies any new ones when it starts, so you never delete the database to change it.
+
+After changing a table in `app/models.py`:
+
+```
+alembic revision --autogenerate -m "add phone number to user"
+```
+
+Read the new file in `migrations/versions/` to check it, then restart the app (or run `alembic upgrade head`). `alembic downgrade -1` undoes the last migration. A test fails if a model changes without a migration.
+
 ## What it does
 
 | Screen | What you can do |
@@ -60,7 +72,7 @@ python -m pytest
 app/
   main.py          starts the app, session cookie, error pages
   config.py        reads settings from .env
-  database.py      database connection (DATABASE_URL)
+  database.py      database connection (DATABASE_URL), runs migrations
   models.py        database tables
   auth.py          sign up, log in, log out, password hashing
   csrf.py          CSRF protection for forms
@@ -80,6 +92,7 @@ app/
     nudges.py        the assistant's rule-based nudges
   templates/       Jinja2 pages
   static/          CSS and JavaScript
+migrations/        Alembic database migrations
 tests/             pytest tests, one file per area
 ```
 
@@ -146,4 +159,3 @@ Android app, location suggestions, online deployment, real payments, linking ban
 ## Good to know
 
 - Rate limits are kept in memory, so they reset when the server restarts and would not be shared across several servers.
-- SQLite creates new tables automatically but does not change existing ones. After a change to an existing table, delete `paisasense.db` (or use a migration tool such as Alembic).

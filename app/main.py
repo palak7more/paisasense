@@ -17,14 +17,14 @@ from starlette.middleware.sessions import SessionMiddleware
 from app import auth
 from app.auth import SESSION_DAYS, LoginRequired
 from app.config import SECRET_KEY, SESSION_COOKIE_SECURE
-from app.database import create_db_and_tables
+from app.database import run_migrations
 from app.routes import budgets, categories, dashboard, family, goals, sms, spends
 from app.templating import render
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    create_db_and_tables()  # runs once when the server starts
+    run_migrations()  # runs once when the server starts: applies any new migrations
     yield
 
 
