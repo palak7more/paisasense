@@ -6,6 +6,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.clock import IST
+from app.config import DEMO_MODE
 from app.csrf import get_csrf_token
 from app.services.money import format_inr
 
@@ -43,6 +44,7 @@ def category_color(name: str | None) -> str:
 
 templates.env.globals["category_icon"] = category_icon
 templates.env.globals["category_color"] = category_color
+templates.env.globals["demo_mode"] = DEMO_MODE
 
 
 def render(request: Request, template: str, status_code: int = 200, **context):

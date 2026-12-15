@@ -4,6 +4,10 @@
 {% block content %}
 <div class="narrow">
 {% include "_welcome.html" %}
+{% if demo_mode %}
+  <p class="notice">{{ icon("sparkle", 20) }} <span>Demo: log in as <strong>asha@demo.example</strong>,
+    password <strong>demo-pass-123</strong>. Made-up data only, please don't enter real information.</span></p>
+{% endif %}
 <section class="card">
   <form method="post" action="/login" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

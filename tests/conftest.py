@@ -1,4 +1,4 @@
-"""Shared test setup: a fresh, empty in-memory database for every test."""
+"""Shared test setup: a fresh, empty database for every test."""
 
 import os
 import re
@@ -7,6 +7,12 @@ import re
 os.environ["SECRET_KEY"] = "test-secret-key-only-for-tests"
 os.environ["DATABASE_URL"] = "sqlite://"   # in memory, so tests never touch paisasense.db
 os.environ["SESSION_COOKIE_SECURE"] = "true"
+os.environ["DEMO_MODE"] = "false"
+
+# Normally every test gets a fresh in-memory SQLite database. To run the same tests
+# against PostgreSQL (GitHub Actions does this), set TEST_DATABASE_URL to an EMPTY
+# test database: its tables are created and dropped around every test.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +20,7 @@ from sqlmodel import Session, SQLModel, create_engine
 from sqlalchemy.pool import StaticPool
 
 from app import models  # noqa: F401  (registers the tables)
+from app.config import normalise_database_url
 from app.database import get_session
 from app.main import app
 from app.rate_limit import join_limiter, login_email_limiter, login_ip_limiter, sms_limiter
@@ -29,11 +36,17 @@ def fresh_rate_limits():
 
 @pytest.fixture
 def session():
-    # StaticPool keeps one connection open, so the in-memory database lives for the whole test.
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    if TEST_DATABASE_URL:
+        engine = create_engine(normalise_database_url(TEST_DATABASE_URL))
+        SQLModel.metadata.drop_all(engine)
+    else:
+        # StaticPool keeps one connection open, so the in-memory database lives for the whole test.
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     SQLModel.metadata.create_all(engine)
     with Session(engine) as s:
         yield s
+    SQLModel.metadata.drop_all(engine)
+    engine.dispose()
 
 
 @pytest.fixture

@@ -16,7 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
 from app.auth import SESSION_DAYS, LoginRequired
-from app.config import SECRET_KEY, SESSION_COOKIE_SECURE
+from app.config import DEMO_MODE, SECRET_KEY, SESSION_COOKIE_SECURE
 from app.database import run_migrations
 from app.routes import budgets, categories, dashboard, family, goals, sms, spends
 from app.templating import render
@@ -25,6 +25,9 @@ from app.templating import render
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     run_migrations()  # runs once when the server starts: applies any new migrations
+    if DEMO_MODE:
+        from app import demo
+        demo.main()  # adds the made-up demo accounts (does nothing if they already exist)
     yield
 
 

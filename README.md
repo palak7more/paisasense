@@ -64,7 +64,9 @@ This adds two made-up people in one family, with spends, limits, goals and bills
 python -m pytest
 ```
 
-GitHub runs the same tests automatically on every push and pull request, on Python 3.11 and 3.14 (`.github/workflows/tests.yml`).
+GitHub runs the same tests automatically on every push and pull request, on Python 3.11 and 3.14, and once more on a real PostgreSQL database (`.github/workflows/tests.yml`).
+
+To run them on your own PostgreSQL, set `TEST_DATABASE_URL` to an empty test database first. The tests delete everything in it.
 
 ### Changing the database (migrations)
 
@@ -77,6 +79,24 @@ alembic revision --autogenerate -m "add phone number to user"
 ```
 
 Read the new file in `migrations/versions/` to check it, then restart the app (or run `alembic upgrade head`). `alembic downgrade -1` undoes the last migration. A test fails if a model changes without a migration.
+
+## Put it online (demo)
+
+`render.yaml` describes a free demo on [Render](https://render.com): the web app plus a PostgreSQL database.
+
+1. Sign in to Render with GitHub.
+2. Choose **New > Blueprint** and pick this repository.
+3. Click **Apply**. Render installs the libraries, makes a random `SECRET_KEY`, connects the database and starts the app. Tables are made by the migrations on first start.
+
+The demo has `DEMO_MODE=true`, which adds two made-up users and shows their login on the login page: `asha@demo.example` / `demo-pass-123`.
+
+Good to know about the free plan:
+
+- The app sleeps after about 15 minutes with no visits, so the first visit after that takes up to a minute.
+- Free databases are deleted after a while and have no backups.
+- Anyone with the link can sign in as the demo user. **Never enter real spends or bank messages in the demo.**
+
+Before using it for real: set `DEMO_MODE` to `false`, use a paid database with backups, and remove the demo users.
 
 ## What it does
 
@@ -179,7 +199,7 @@ Also: logging in is limited to 5 tries a minute per email and 20 a minute per IP
 
 ## Not built (on purpose)
 
-Android app, location suggestions, online deployment, real payments, linking bank accounts.
+Android app, location suggestions, real payments, linking bank accounts. (Online deployment is only a demo, above.)
 
 ## Good to know
 
