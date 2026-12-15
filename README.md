@@ -132,7 +132,7 @@ At most 3 nudges, most urgent first: a category over its limit, a family bill du
 | Every spend is Personal by default. Only its owner can see it | `Spend.is_family` defaults to `False`. The form starts on Personal and only the exact value "family" changes it. SMS spends are always Personal | `test_rules.py`, `test_spends.py` |
 | A spend shows on the family dashboard only when its owner marks it Family | `family_spends_in_month` selects only `is_family == True` spends of members | `test_family.py` |
 | The server checks ownership or family membership on every request | Every lookup goes through a check: `own_spend`, `own_goal`, `own_category`, `require_family`, `family_bill`. Someone else's record answers 404, so its existence is not revealed | `test_family.py` walks **every** GET page as another family member and checks no personal spend appears. Edits, deletes and categorising are refused too |
-| Passwords hashed with a well-known library. Secure, HTTP-only session cookies. CSRF on forms | Argon2 (`argon2-cffi`). The session cookie is signed, HttpOnly, Secure and SameSite=Lax, and a fresh session starts at login. Every form carries a CSRF token checked on the server | `test_auth.py`; `test_rules.py` posts to **every** form address without a token and expects 403 |
+| Passwords hashed with a well-known library. Secure, HTTP-only session cookies. CSRF on forms | Argon2 (`argon2-cffi`). Sessions are kept on the server (`UserSession` table, storing only a hash of the session id), so logging out really ends the session, even for a copied cookie. The cookie is signed, HttpOnly, Secure and SameSite=Lax, and a fresh session starts at login. Every form carries a CSRF token checked on the server | `test_auth.py`; `test_rules.py` posts to **every** form address without a token and expects 403 |
 | Never store a full SMS | Only amount, payee, date and source are saved. Repeats are spotted with a keyed one-way hash (HMAC) that cannot be turned back into text. The text is never logged | `test_sms_api.py` looks through every saved column for the message |
 | Normal code does all the maths. AI never calculates | There is no AI in the app. Every amount comes from `services/` | — |
 | Asia/Kolkata time zone | All "today" and "now" values come from `clock.py`, which uses Asia/Kolkata | — |
@@ -145,6 +145,5 @@ Android app, location suggestions, online deployment, real payments, linking ban
 
 ## Good to know
 
-- The session lives in a signed cookie. Logging out clears it from the browser, but a copy stolen earlier stays valid until it expires (7 days). A server-side session table would fix this.
 - Rate limits are kept in memory, so they reset when the server restarts and would not be shared across several servers.
 - SQLite creates new tables automatically but does not change existing ones. After a change to an existing table, delete `paisasense.db` (or use a migration tool such as Alembic).

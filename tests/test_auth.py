@@ -161,3 +161,58 @@ def test_too_many_login_tries_from_one_ip_are_blocked(client):
     codes = [log_in(client, email=f"guess{n}@example.com").status_code for n in range(21)]
     assert codes[:20] == [400] * 20
     assert codes[20] == 429
+
+
+# ---------------------------------------------------------------- server-side sessions
+
+def test_login_saves_only_a_hash_of_the_session_id(client, session):
+    from app.models import UserSession
+    sign_up(client)
+    row = session.exec(select(UserSession)).one()
+    assert len(row.token_hash) == 64
+    assert row.token_hash not in client.cookies.get("paisasense_session", "")
+
+
+def test_a_copied_cookie_stops_working_after_logout(client, other_client, session):
+    from app.models import UserSession
+    sign_up(client)
+    stolen = client.cookies.get("paisasense_session")
+
+    # The thief's browser works with the copied cookie, until the user logs out.
+    other_client.cookies.set("paisasense_session", stolen)
+    assert "Hello, Asha" in other_client.get("/").text
+
+    log_out(client)
+    assert session.exec(select(UserSession)).first() is None
+    after = other_client.get("/", follow_redirects=False)
+    assert after.status_code == 303 and after.headers["location"] == "/login"
+
+
+def test_logging_out_one_browser_keeps_the_other_logged_in(client, other_client):
+    sign_up(client)
+    log_in(other_client)            # the same person on a second device
+    log_out(client)
+    assert "Hello, Asha" in other_client.get("/").text
+
+
+def test_expired_session_needs_login_again(client, session):
+    from datetime import timedelta
+    from app.clock import now_ist
+    from app.models import UserSession
+    sign_up(client)
+    row = session.exec(select(UserSession)).one()
+    row.expires_at = now_ist() - timedelta(minutes=1)
+    session.add(row)
+    session.commit()
+    assert client.get("/", follow_redirects=False).headers["location"] == "/login"
+
+
+def test_deleted_user_is_logged_out(client, session):
+    # A session for a user that no longer exists must not log anyone in.
+    from app.models import UserSession
+    sign_up(client)
+    row = session.exec(select(UserSession)).one()
+    row.user_id = 999
+    session.add(row)
+    session.commit()
+    assert client.get("/", follow_redirects=False).status_code == 303

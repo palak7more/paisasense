@@ -18,6 +18,20 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(default_factory=now_ist)
 
 
+class UserSession(SQLModel, table=True):
+    """One logged-in browser. Logging out deletes the row, so the cookie stops working.
+
+    The cookie holds a random session id; only its SHA-256 hash is stored here,
+    so someone who reads the database still cannot log in as anyone.
+    """
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    token_hash: str = Field(unique=True, index=True)
+    created_at: datetime = Field(default_factory=now_ist)
+    expires_at: datetime
+
+
 class Category(SQLModel, table=True):
     """Each user has their own list: the starting categories plus any they add."""
 

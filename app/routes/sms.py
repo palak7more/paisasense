@@ -18,7 +18,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
-from app.auth import current_user
+from app.auth import current_user, hash_token
 from app.clock import today_ist
 from app.config import SECRET_KEY
 from app.csrf import verify_csrf
@@ -36,12 +36,6 @@ router = APIRouter()
 
 
 # ---------------------------------------------------------------- tokens
-
-def hash_token(token: str) -> str:
-    # A fast hash is fine here (unlike passwords): the token is 32 random bytes,
-    # far too many possibilities to guess, so there is nothing to slow down.
-    return hashlib.sha256(token.encode()).hexdigest()
-
 
 def sms_fingerprint(user_id: int, text: str) -> str:
     """Same message from the same user -> same fingerprint. Cannot be turned back into text."""

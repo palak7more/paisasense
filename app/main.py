@@ -15,7 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
-from app.auth import LoginRequired
+from app.auth import SESSION_DAYS, LoginRequired
 from app.config import SECRET_KEY, SESSION_COOKIE_SECURE
 from app.database import create_db_and_tables
 from app.routes import budgets, categories, dashboard, family, goals, sms, spends
@@ -30,13 +30,14 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="PaisaSense", lifespan=lifespan)
 
-# The session lives in a signed cookie. Signed means the browser can carry it
-# but cannot change it without the server noticing.
+# The cookie carries a random session id (checked against the UserSession table
+# in auth.py) and the CSRF token. It is signed, so the browser can carry it but
+# cannot change it without the server noticing.
 app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
     session_cookie="paisasense_session",
-    max_age=7 * 24 * 60 * 60,      # log in again after 7 days
+    max_age=SESSION_DAYS * 24 * 60 * 60,  # same lifetime as the server-side session
     same_site="lax",               # not sent on most cross-site requests
     https_only=SESSION_COOKIE_SECURE,  # "Secure" flag: HTTPS only
 )                                  # The cookie is always HttpOnly: page JavaScript cannot read it.

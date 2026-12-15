@@ -1,14 +1,19 @@
 """Sign up, log in, log out, and finding out who is logged in."""
 
+import hashlib
+import secrets
+from datetime import timedelta
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
+from app.clock import now_ist
 from app.csrf import verify_csrf
 from app.database import get_session
-from app.models import User
+from app.models import User, UserSession
 from app.rate_limit import login_email_limiter, login_ip_limiter
 from app.templating import render
 
@@ -63,20 +68,55 @@ def signup_errors(name: str, email: str, password: str) -> list[str]:
 
 # ---------------------------------------------------------------- sessions
 
+# How it works: at login we make a random session id, save its hash in the
+# UserSession table, and put the id in the (signed) cookie. Every request looks
+# the id up in the table. Logging out deletes the row, so even a copy of the
+# cookie taken earlier is useless from then on.
+
+SESSION_DAYS = 7  # log in again after a week
+
+
 class LoginRequired(Exception):
     """Raised when a page needs a logged-in user. main.py turns it into a redirect."""
 
 
-def log_in(request: Request, user: User) -> None:
-    # Start a fresh session on login, so a session id planted before login is useless.
+def hash_token(token: str) -> str:
+    # A fast hash is fine for tokens (unlike passwords): they are 32 random bytes,
+    # far too many possibilities to guess, so there is nothing to slow down.
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def find_session(request: Request, session: Session) -> UserSession | None:
+    """The database row for this browser's session, if it exists and has not expired."""
+    session_id = request.session.get("sid")
+    if not session_id:
+        return None
+    row = session.exec(select(UserSession).where(UserSession.token_hash == hash_token(session_id))).first()
+    if row is None or row.expires_at <= now_ist():
+        return None
+    return row
+
+
+def log_in(request: Request, session: Session, user: User) -> None:
+    # Tidy up this user's old, expired sessions.
+    for old in session.exec(select(UserSession).where(
+            UserSession.user_id == user.id, UserSession.expires_at <= now_ist())).all():
+        session.delete(old)
+
+    session_id = secrets.token_urlsafe(32)
+    session.add(UserSession(user_id=user.id, token_hash=hash_token(session_id),
+                            expires_at=now_ist() + timedelta(days=SESSION_DAYS)))
+    session.commit()
+
+    # Start a fresh cookie on login, so anything planted in it before login is useless.
     request.session.clear()
-    request.session["user_id"] = user.id
+    request.session["sid"] = session_id
 
 
 def current_user(request: Request, session: Session = Depends(get_session)) -> User:
     """FastAPI dependency: the logged-in user, or a redirect to the login page."""
-    user_id = request.session.get("user_id")
-    user = session.get(User, user_id) if user_id else None
+    row = find_session(request, session)
+    user = session.get(User, row.user_id) if row else None
     if user is None:
         raise LoginRequired()
     return user
@@ -109,7 +149,7 @@ def signup(
     session.commit()
     session.refresh(user)
 
-    log_in(request, user)
+    log_in(request, session, user)
     return RedirectResponse("/", status_code=303)
 
 
@@ -146,11 +186,17 @@ def login(
         return render(request, "login.html", status_code=400,
                       errors=["Email or password is wrong."], email=email)
 
-    log_in(request, user)
+    log_in(request, session, user)
     return RedirectResponse("/", status_code=303)
 
 
 @router.post("/logout", dependencies=[Depends(verify_csrf)])
-def logout(request: Request):
+def logout(request: Request, session: Session = Depends(get_session)):
+    # Delete the session from the database: from now on this session id is
+    # worthless, even in a copy of the cookie someone took earlier.
+    row = find_session(request, session)
+    if row:
+        session.delete(row)
+        session.commit()
     request.session.clear()
     return RedirectResponse("/login", status_code=303)
