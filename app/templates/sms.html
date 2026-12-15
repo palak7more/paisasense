@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}SMS reader · PaisaSense{% endblock %}
+{% block content %}
+<h1>SMS reader</h1>
+
+{% if waiting %}
+  <section class="card">
+    <p><strong>{{ waiting }}</strong> spend{{ "s" if waiting != 1 }} from SMS need a category.
+      <a href="/needs-category">Sort them now</a></p>
+  </section>
+{% endif %}
+
+<section class="card">
+  <h2>Your personal token</h2>
+
+  {% if new_token %}
+    <div class="token-box">
+      <p><strong>Copy this token now.</strong> For your safety it will not be shown again.</p>
+      <code class="token">{{ new_token }}</code>
+    </div>
+  {% endif %}
+
+  {% if token %}
+    <p class="small muted">Token created on {{ token.created_at.strftime("%d %b %Y") }}.</p>
+    <form method="post" action="/sms/token" data-confirm="Make a new token? The old one will stop working.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button">Make a new token</button>
+    </form>
+    <form method="post" action="/sms/token/delete" class="delete-form" data-confirm="Delete your token? SMS will stop arriving.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button danger">Delete token</button>
+    </form>
+  {% else %}
+    <p class="small muted">You have no token. Make one to let your phone send bank SMS here.</p>
+    <form method="post" action="/sms/token">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button">Make a token</button>
+    </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>How it works</h2>
+  <p class="small">Set up an SMS-forwarding app on your phone to send each bank SMS to:</p>
+  <pre class="code">POST /api/sms
+Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+
+{"text": "the SMS"}</pre>
+  <ul class="small">
+    <li>Only the amount, payee and date are saved. The SMS itself is never stored.</li>
+    <li>OTPs, failed payments, refunds, money received, requests and future debits are ignored.</li>
+    <li>The same SMS sent twice is saved once.</li>
+    <li>Spends from SMS are Personal.</li>
+  </ul>
+</section>
+{% endblock %}

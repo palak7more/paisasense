@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · PaisaSense{% endblock %}
+{% block content %}
+<h1>Hello, {{ user.name }}</h1>
+
+{% if nudges %}
+  <section class="card assistant">
+    <h2>For you</h2>
+    <ul class="nudges">
+      {% for n in nudges %}<li class="{{ n.kind }}">{{ n.text }}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{% if waiting %}
+  <p class="notice"><a href="/needs-category">{{ waiting }} spend{{ "s" if waiting != 1 }} need{{ "s" if waiting == 1 }} a category</a></p>
+{% endif %}
+
+<section class="card stats">
+  <div>
+    <p class="label">Spent in {{ month.strftime("%B") }}</p>
+    <p class="big">{{ summary.total_paise | inr }}</p>
+  </div>
+  <div>
+    <p class="label">Money left</p>
+    {% if has_limits %}
+      <p class="big {% if money_left < 0 %}negative{% endif %}">{{ money_left | inr }}</p>
+    {% else %}
+      <p class="small"><a href="/budgets">Set monthly limits</a> to see this.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if warnings %}
+  <section class="card">
+    <h2>Warnings</h2>
+    <ul class="warnings">
+      {% for w in warnings %}
+        <li class="{{ w.status.level }}"><strong>{{ w.name }}:</strong> {{ w.message }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{% if budget_rows or summary.categories %}
+  <section class="card">
+    <h2>By category</h2>
+    <ul class="bars">
+      {% for r in budget_rows %}
+        <li>
+          <div class="bar-label">
+            <span>{{ r.name }}</span>
+            <span>{{ r.status.spent_paise | inr }} of {{ r.status.limit_paise | inr }}</span>
+          </div>
+          <div class="bar"><div class="bar-fill {{ r.status.level }}" style="width: {{ r.status.used_percent }}%"></div></div>
+        </li>
+      {% endfor %}
+      {% for c in unlimited %}
+        <li>
+          <div class="bar-label"><span>{{ c.name }}</span><span>{{ c.paise | inr }} <span class="muted small">no limit</span></span></div>
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="small"><a href="/budgets">Change limits</a></p>
+  </section>
+{% endif %}
+
+{% if summary.categories %}
+  <section class="card stats">
+    <div>
+      <p class="label">Highest category</p>
+      <p class="stat">{{ summary.top_category.name }}</p>
+      <p class="muted small">{{ summary.top_category.paise | inr }}</p>
+    </div>
+    <div>
+      <p class="label">Highest payee</p>
+      <p class="stat">{{ summary.top_payee }}</p>
+      <p class="muted small">{{ summary.top_payee_paise | inr }}</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Recent spends</h2>
+    {% set spends = recent %}
+    {% include "_spend_list.html" %}
+    <p><a href="/spends">See all spends</a></p>
+  </section>
+{% else %}
+  <section class="card empty">
+    <p>No spends yet this month.</p>
+    <a class="button" href="/spends/new">Add your first spend</a>
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+"""Shared test setup: a fresh, empty in-memory database for every test."""
+
+import os
+import re
+
+# These must be set before the app is imported, because app.config reads them on import.
+os.environ["SECRET_KEY"] = "test-secret-key-only-for-tests"
+os.environ["DATABASE_URL"] = "sqlite://"   # in memory, so tests never touch paisasense.db
+os.environ["SESSION_COOKIE_SECURE"] = "true"
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy.pool import StaticPool
+
+from app import models  # noqa: F401  (registers the tables)
+from app.database import get_session
+from app.main import app
+from app.rate_limit import join_limiter, sms_limiter
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    sms_limiter.reset()
+    join_limiter.reset()
+
+
+@pytest.fixture
+def session():
+    # StaticPool keeps one connection open, so the in-memory database lives for the whole test.
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        yield s
+
+
+@pytest.fixture
+def client(session):
+    app.dependency_overrides[get_session] = lambda: session
+    # https so the browser-like client sends our Secure cookie, just as a real browser would.
+    with TestClient(app, base_url="https://testserver") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def other_client(client):
+    """A second browser, with its own cookies, for testing what another user can see."""
+    with TestClient(app, base_url="https://testserver") as c:
+        yield c
+
+
+def csrf_from(html: str) -> str:
+    """Pull the hidden CSRF token out of a page, like a browser submitting the form would."""
+    match = re.search(r'name="csrf_token" value="([^"]+)"', html)
+    assert match, "page has no CSRF token"
+    return match.group(1)
+
+
+def sign_up(client, name="Asha", email="asha@example.com", password="correct-horse-1"):
+    token = csrf_from(client.get("/signup").text)
+    return client.post(
+        "/signup",
+        data={"name": name, "email": email, "password": password, "csrf_token": token},
+        follow_redirects=False,
+    )
+
+
+def log_in(client, email="asha@example.com", password="correct-horse-1"):
+    token = csrf_from(client.get("/login").text)
+    return client.post(
+        "/login",
+        data={"email": email, "password": password, "csrf_token": token},
+        follow_redirects=False,
+    )
+
+
+def log_out(client):
+    token = csrf_from(client.get("/").text)
+    return client.post("/logout", data={"csrf_token": token}, follow_redirects=False)

@@ -1,0 +1,20 @@
+# Web framework and server
+fastapi==0.168.1
+uvicorn==0.57.0
+python-multipart==0.0.34   # lets FastAPI read HTML form posts
+itsdangerous==2.2.0        # signs the session cookie so it cannot be faked
+
+# Database
+sqlmodel==0.0.50
+
+# Pages
+Jinja2==3.1.6
+
+# Settings and security
+python-dotenv==1.2.4       # reads settings from .env
+argon2-cffi==25.1.0        # password hashing (Argon2)
+tzdata==2026.6             # time zone data (Asia/Kolkata) on Windows
+
+# Tests
+pytest==9.2.0
+httpx==0.29.0              # needed by FastAPI's TestClient

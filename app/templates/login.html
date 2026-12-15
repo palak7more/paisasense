@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in · PaisaSense{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Log in</h1>
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <label>Email
+      <input type="email" name="email" value="{{ email or '' }}" autocomplete="email" required>
+    </label>
+
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+
+    <button type="submit" class="button">Log in</button>
+  </form>
+  <p class="muted">New here? <a href="/signup">Create an account</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Budgets · PaisaSense{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Monthly limits</h1>
+  <p class="small"><a href="/categories">Add or see your categories</a></p>
+  <p class="muted small">Set how much you want to spend on each category in a month. Leave a box empty for no limit.</p>
+
+  <form method="post" action="/budgets" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% for c in categories %}
+      <label class="row-label">{{ c.name }}
+        <input type="text" name="limit_{{ c.id }}" value="{{ values.get(c.id, '') }}"
+               inputmode="decimal" placeholder="No limit">
+      </label>
+    {% endfor %}
+    <button type="submit" class="button">Save limits</button>
+  </form>
+</section>
+{% endblock %}

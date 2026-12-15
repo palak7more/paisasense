@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Needs a category · PaisaSense{% endblock %}
+{% block content %}
+<h1>Needs a category</h1>
+
+{% for s in spends %}
+  <section class="card">
+    <div class="bar-label">
+      <strong>{{ s.payee }}</strong>
+      <span class="amount">{{ s.amount_paise | inr }}</span>
+    </div>
+    <p class="small muted">{{ s.spent_on.strftime("%d %b %Y") }}</p>
+
+    <form method="post" action="/needs-category/{{ s.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="quick-buttons">
+        {% for name in quick %}
+          <button type="submit" name="choice" value="{{ name }}" class="button">{{ name }}</button>
+        {% endfor %}
+      </div>
+      <details class="other">
+        <summary class="button secondary">Other…</summary>
+        <label>Category name <span class="hint">(leave empty for "Other")</span>
+          <input type="text" name="other_name" maxlength="40" placeholder="e.g. Education">
+        </label>
+        <button type="submit" name="choice" value="Other" class="button">Save</button>
+      </details>
+    </form>
+    <p class="small muted">We will remember this for {{ s.payee }} next time.</p>
+  </section>
+{% else %}
+  <section class="card empty">
+    <p>All sorted. Every spend has a category.</p>
+    <a class="button" href="/">Back to home</a>
+  </section>
+{% endfor %}
+{% endblock %}

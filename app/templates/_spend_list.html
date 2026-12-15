@@ -1,0 +1,17 @@
+{# A list of spends. Needs: spends, category_names. #}
+<ul class="spend-list">
+  {% for s in spends %}
+    <li>
+      <a href="/spends/{{ s.id }}/edit">
+        <div>
+          <strong>{{ s.payee }}</strong>
+          <span class="muted small">
+            {{ category_names.get(s.category_id, "Needs a category") }} · {{ s.spent_on.strftime("%d %b") }}
+            {% if s.is_family %}<span class="tag">Family</span>{% endif %}
+          </span>
+        </div>
+        <span class="amount">{{ s.amount_paise | inr }}</span>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

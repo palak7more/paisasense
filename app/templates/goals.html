@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Goals · PaisaSense{% endblock %}
+{% block content %}
+<h1>Savings goals</h1>
+
+{% for goal, plan in goals %}
+  <section class="card goal">
+    <div class="bar-label">
+      <strong>{{ goal.name }}</strong>
+      <a href="/goals/{{ goal.id }}/edit" class="small">Edit</a>
+    </div>
+    <p class="small muted">Saved {{ goal.saved_paise | inr }} of {{ goal.target_paise | inr }} · {{ plan.percent }}%</p>
+    <div class="bar"><div class="bar-fill {% if plan.state == 'overdue' %}over{% elif plan.behind %}pace{% endif %}"
+         style="width: {{ plan.percent }}%"></div></div>
+
+    {% if plan.state == "reached" %}
+      <p class="good">Goal reached. Well done!</p>
+    {% elif plan.state == "overdue" %}
+      <p class="negative">The target date ({{ goal.target_date.strftime("%d %b %Y") }}) has passed.
+        {{ plan.remaining_paise | inr }} still to save. Edit the goal to pick a new date.</p>
+    {% elif plan.state == "due_today" %}
+      <p>Today is the target date. {{ plan.remaining_paise | inr }} still to save.</p>
+    {% else %}
+      <p>Save <strong>{{ plan.per_day_paise | inr }} a day</strong>
+        (about {{ plan.per_month_paise | inr }} a month) to reach it by {{ goal.target_date.strftime("%d %b %Y") }}.
+        <span class="muted small">{{ plan.days_left }} days to go.</span></p>
+      {% if plan.behind %}<p class="small warn-text">You are a little behind. The daily amount has gone up to catch up.</p>{% endif %}
+    {% endif %}
+  </section>
+{% else %}
+  <section class="card empty"><p>No goals yet. Add one below, like a new phone or a trip home.</p></section>
+{% endfor %}
+
+<section class="card">
+  <h2>Add a goal</h2>
+  <form method="post" action="/goals" class="stack">
+    {% include "_goal_fields.html" %}
+    <button type="submit" class="button">Add goal</button>
+  </form>
+</section>
+{% endblock %}

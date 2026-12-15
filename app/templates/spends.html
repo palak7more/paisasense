@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Spends · PaisaSense{% endblock %}
+{% block content %}
+<div class="month-nav">
+  <a href="/spends?month={{ prev_month }}" aria-label="Previous month">‹</a>
+  <h1>{{ month.strftime("%B %Y") }}</h1>
+  {% if next_month %}
+    <a href="/spends?month={{ next_month }}" aria-label="Next month">›</a>
+  {% else %}
+    <span></span>
+  {% endif %}
+</div>
+
+<section class="card">
+  {% if spends %}
+    <p class="label">Total</p>
+    <p class="big">{{ total | inr }}</p>
+    {% include "_spend_list.html" %}
+  {% else %}
+    <div class="empty">
+      <p>No spends in this month.</p>
+      <a class="button" href="/spends/new">Add a spend</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

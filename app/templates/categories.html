@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Categories · PaisaSense{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Categories</h1>
+  <ul class="chips">
+    {% for c in categories %}<li>{{ c.name }}</li>{% endfor %}
+  </ul>
+
+  <form method="post" action="/categories" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Add your own
+      <input type="text" name="name" value="{{ name or '' }}" maxlength="40" placeholder="e.g. Education" required>
+    </label>
+    <button type="submit" class="button">Add category</button>
+  </form>
+</section>
+{% endblock %}

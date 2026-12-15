@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Sign up · PaisaSense{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Create your account</h1>
+  <form method="post" action="/signup" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <label>Name
+      <input type="text" name="name" value="{{ name or '' }}" autocomplete="name" required maxlength="100">
+    </label>
+
+    <label>Email
+      <input type="email" name="email" value="{{ email or '' }}" autocomplete="email" required>
+    </label>
+
+    <label>Password <span class="hint">(at least 8 characters)</span>
+      <input type="password" name="password" autocomplete="new-password" required minlength="8">
+    </label>
+
+    <button type="submit" class="button">Sign up</button>
+  </form>
+  <p class="muted">Already have an account? <a href="/login">Log in</a></p>
+</section>
+{% endblock %}

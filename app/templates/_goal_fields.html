@@ -1,0 +1,14 @@
+{# The goal form fields, shared by "add" and "edit". Needs: form. #}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Goal name
+  <input type="text" name="name" value="{{ form.name }}" maxlength="60" placeholder="New phone" required>
+</label>
+<label>Target amount (₹)
+  <input type="text" name="target" value="{{ form.target }}" inputmode="decimal" placeholder="30000" required>
+</label>
+<label>Saved so far (₹)
+  <input type="text" name="saved" value="{{ form.saved }}" inputmode="decimal" placeholder="0">
+</label>
+<label>Target date
+  <input type="date" name="target_date" value="{{ form.target_date }}" required>
+</label>

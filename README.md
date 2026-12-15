@@ -1,0 +1,151 @@
+# PaisaSense
+
+A money app for one person and their family in India. It records spends, shows where the money goes, warns before you overspend, and helps a family manage bills and savings goals.
+
+Built with Python, FastAPI, SQLModel, SQLite, Jinja2 pages, plain CSS and a little plain JavaScript.
+
+## Run it
+
+You need Python 3.10 or newer.
+
+```
+python -m venv venv
+venv\Scripts\activate            (on Mac/Linux: source venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env           (on Mac/Linux: cp .env.example .env)
+```
+
+Open `.env` and set `SECRET_KEY` to a long random value:
+
+```
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Then start the app and open http://127.0.0.1:8000
+
+```
+uvicorn app.main:app --reload
+```
+
+### Demo data
+
+```
+python -m app.demo
+```
+
+This adds two made-up people in one family, with spends, limits, goals and bills. Log in as `asha@demo.example` or `ravi@demo.example`, password `demo-pass-123`. All names, shops and amounts are invented.
+
+### Tests
+
+```
+python -m pytest
+```
+
+## What it does
+
+| Screen | What you can do |
+|---|---|
+| Home | Spent this month, money left, a bar per category against its limit, highest category and payee, warnings, recent spends, and up to 3 nudges from the assistant |
+| Add spend | Amount, payee, category, date, note, Personal or Family |
+| Spends | Every spend in a month. Tap one to edit or delete it |
+| Budgets | A monthly limit for each category |
+| Goals | Target, saved so far, target date, progress, and how much to save each day and month |
+| Family | Create a family or join with an invite code that expires in 48 hours. Family spends, bills with due dates, each person's share, who has paid |
+| SMS | Make or delete your personal token for the SMS reader |
+| Needs a category | Spends from SMS the app could not categorise, with one-tap Fare / Grocery / Other buttons |
+
+## How the code is organised
+
+```
+app/
+  main.py          starts the app, session cookie, error pages
+  config.py        reads settings from .env
+  database.py      database connection (DATABASE_URL)
+  models.py        database tables
+  auth.py          sign up, log in, log out, password hashing
+  csrf.py          CSRF protection for forms
+  clock.py         "today" in Asia/Kolkata time
+  rate_limit.py    limits repeated requests
+  templating.py    page rendering, the ₹ formatting filter
+  demo.py          made-up demo data
+  routes/          one file per area: dashboard, spends, categories, budgets, goals, sms, family
+  services/        the maths and rules, as plain functions:
+    money.py         typed amounts to paise, paise to "₹1,50,000"
+    months.py        month boundaries
+    summary.py       dashboard totals, highest category and payee
+    budget.py        overspend warnings
+    goals.py         daily amount for savings goals
+    split.py         splitting bills so shares add up exactly
+    sms_parser.py    reading bank SMS, choosing a category
+    nudges.py        the assistant's rule-based nudges
+  templates/       Jinja2 pages
+  static/          CSS and JavaScript
+tests/             pytest tests, one file per area
+```
+
+Routes deal with the web: reading forms, checking who you are, saving to the database. All calculations are in `services/` as plain functions, so they are tested without a server.
+
+## The maths
+
+### Overspend warning (`services/budget.py`)
+
+- daily pace = spent so far / days passed, counting today
+- money left = limit − spent
+- safe daily amount = money left / days left after today
+- expected month total = daily pace × days in the month
+
+It warns when the expected total is above the limit, and warns more strongly once the limit is crossed. There is no pace warning in the first 3 days of the month unless the limit is crossed. On the last day there are no days left, so the safe daily amount is not worked out (no division by zero).
+
+Example (tested): limit ₹5,000, spent ₹3,000, day 10 of 30. Money left ₹2,000, 20 days left, safe daily amount ₹100, expected total ₹9,000, and the money runs out on day 17.
+> Slow down. ₹2,000 left for 20 days, so keep it under ₹100 a day.
+
+### Goals (`services/goals.py`)
+
+needed per day = (target − saved) / days until the target date, rounded **up** to the next rupee. It is worked out again from today every time, so missed days raise the daily amount. A goal that is reached, due today, or past its date is handled separately.
+
+Example (tested): ₹30,000 from 15 Dec 2026 to 1 Jul 2027 is 198 days, so ₹152 a day.
+
+### Family shares (`services/split.py`)
+
+An equal split gives the leftover paise one each to the first people, so ₹100 between 3 people is ₹33.34 + ₹33.33 + ₹33.33 = exactly ₹100. Custom shares must add up exactly to the bill or the bill is not saved.
+
+### SMS reader (`services/sms_parser.py`, `routes/sms.py`)
+
+`POST /api/sms` with `{"text": "..."}` and the header `Authorization: Bearer <your token>`.
+
+1. Ignores OTPs, failed or declined payments, refunds, money received, payment requests and future debits.
+2. Finds the amount, payee and date.
+3. Picks a category: your past choice for that payee, then built-in shop rules, then "Needs a category".
+4. The same message twice is saved once. Messages over 600 characters are refused, and each address may send at most 20 requests a minute.
+
+Answers: `{"status": "saved", ...}`, `{"status": "ignored", "reason": "otp"}` or `{"status": "duplicate"}`.
+
+### Assistant (`services/nudges.py`)
+
+At most 3 nudges, most urgent first: a category over its limit, a family bill due within 3 days with your share, a category on pace to go over, a goal that is behind with the new daily amount, and good news such as spending less on food than by this day last month. It is all plain rules and needs no AI key.
+
+## Rules that must never be broken, and how each is kept
+
+| Rule | How it is kept | Tested in |
+|---|---|---|
+| Money is whole paise, never floats. Shown as ₹ with Indian commas | Every money column is `int`. `parse_rupees` reads typed amounts with whole-number maths only. `format_inr` gives "₹1,50,000" and every template uses the `inr` filter | `test_money.py`, `test_rules.py` (checks every `_paise` column is `int`, and that `services/` has no `/`, `float()` or float numbers) |
+| Every spend is Personal by default. Only its owner can see it | `Spend.is_family` defaults to `False`. The form starts on Personal and only the exact value "family" changes it. SMS spends are always Personal | `test_rules.py`, `test_spends.py` |
+| A spend shows on the family dashboard only when its owner marks it Family | `family_spends_in_month` selects only `is_family == True` spends of members | `test_family.py` |
+| The server checks ownership or family membership on every request | Every lookup goes through a check: `own_spend`, `own_goal`, `own_category`, `require_family`, `family_bill`. Someone else's record answers 404, so its existence is not revealed | `test_family.py` walks **every** GET page as another family member and checks no personal spend appears. Edits, deletes and categorising are refused too |
+| Passwords hashed with a well-known library. Secure, HTTP-only session cookies. CSRF on forms | Argon2 (`argon2-cffi`). The session cookie is signed, HttpOnly, Secure and SameSite=Lax, and a fresh session starts at login. Every form carries a CSRF token checked on the server | `test_auth.py`; `test_rules.py` posts to **every** form address without a token and expects 403 |
+| Never store a full SMS | Only amount, payee, date and source are saved. Repeats are spotted with a keyed one-way hash (HMAC) that cannot be turned back into text. The text is never logged | `test_sms_api.py` looks through every saved column for the message |
+| Normal code does all the maths. AI never calculates | There is no AI in the app. Every amount comes from `services/` | — |
+| Asia/Kolkata time zone | All "today" and "now" values come from `clock.py`, which uses Asia/Kolkata | — |
+
+Also: personal API tokens are random and stored only as a SHA-256 hash; the app refuses to start without a real `SECRET_KEY`; browser errors show a friendly page with no internal details, while the API answers in JSON.
+
+## Not built (on purpose)
+
+Android app, location suggestions, online deployment, real payments, linking bank accounts.
+
+## Good to know
+
+- The session lives in a signed cookie. Logging out clears it from the browser, but a copy stolen earlier stays valid until it expires (7 days). A server-side session table would fix this.
+- Rate limits are kept in memory, so they reset when the server restarts and would not be shared across several servers.
+- SQLite creates new tables automatically but does not change existing ones. After a change to an existing table, delete `paisasense.db` (or use a migration tool such as Alembic).
+- Login attempts are not rate-limited yet.

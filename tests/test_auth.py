@@ -1,0 +1,136 @@
+from sqlmodel import select
+
+from app.auth import hash_password, signup_errors, verify_password
+from app.models import User
+from tests.conftest import csrf_from, log_in, log_out, sign_up
+
+
+# ---------------------------------------------------------------- plain functions
+
+def test_password_is_hashed_not_stored_plain():
+    h = hash_password("my-secret-pass")
+    assert h != "my-secret-pass"
+    assert h.startswith("$argon2")
+    assert verify_password(h, "my-secret-pass")
+    assert not verify_password(h, "wrong-pass")
+
+
+def test_same_password_gives_different_hashes():
+    # A random salt is added each time, so two users with the same password look different.
+    assert hash_password("same-pass-123") != hash_password("same-pass-123")
+
+
+def test_signup_errors():
+    assert signup_errors("Asha", "asha@example.com", "longenough") == []
+    assert signup_errors("", "asha@example.com", "longenough") == ["Please enter your name."]
+    assert signup_errors("Asha", "not-an-email", "longenough") == ["Please enter a valid email address."]
+    assert signup_errors("Asha", "asha@example.com", "short") == [
+        "Password must be at least 8 characters."
+    ]
+
+
+# ---------------------------------------------------------------- sign up
+
+def test_signup_logs_you_in(client, session):
+    response = sign_up(client)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "Hello, Asha" in page.text
+
+    user = session.exec(select(User)).one()
+    assert user.email == "asha@example.com"
+    assert user.password_hash != "correct-horse-1"
+
+
+def test_signup_email_is_case_insensitive(client):
+    sign_up(client, email="Asha@Example.com")
+    log_out(client)
+    response = sign_up(client, email="asha@example.com")
+    assert response.status_code == 400
+    assert "already exists" in response.text
+
+
+def test_signup_rejects_short_password(client, session):
+    response = sign_up(client, password="short")
+    assert response.status_code == 400
+    assert "at least 8 characters" in response.text
+    assert session.exec(select(User)).first() is None
+
+
+# ---------------------------------------------------------------- log in / log out
+
+def test_login_with_correct_password(client):
+    sign_up(client)
+    log_out(client)
+    response = log_in(client)
+    assert response.status_code == 303
+    assert "Hello, Asha" in client.get("/").text
+
+
+def test_login_with_wrong_password(client):
+    sign_up(client)
+    log_out(client)
+    response = log_in(client, password="wrong-password")
+    assert response.status_code == 400
+    assert "Email or password is wrong." in response.text
+    assert client.get("/", follow_redirects=False).status_code == 303
+
+
+def test_login_unknown_email_gives_same_message(client):
+    response = log_in(client, email="nobody@example.com")
+    assert response.status_code == 400
+    assert "Email or password is wrong." in response.text
+
+
+def test_logout_ends_the_session(client):
+    sign_up(client)
+    response = log_out(client)
+    assert response.status_code == 303
+    after = client.get("/", follow_redirects=False)
+    assert after.status_code == 303
+    assert after.headers["location"] == "/login"
+
+
+def test_dashboard_needs_login(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login"
+
+
+# ---------------------------------------------------------------- security rules
+
+def test_forms_without_csrf_token_are_rejected(client, session):
+    client.get("/signup")  # start a session
+    response = client.post(
+        "/signup",
+        data={"name": "Asha", "email": "asha@example.com", "password": "correct-horse-1"},
+    )
+    assert response.status_code == 403
+    assert session.exec(select(User)).first() is None
+
+
+def test_forms_with_wrong_csrf_token_are_rejected(client):
+    sign_up(client)
+    response = client.post("/logout", data={"csrf_token": "guessed"}, follow_redirects=False)
+    assert response.status_code == 403
+    assert client.get("/").status_code == 200  # still logged in
+
+
+def test_session_cookie_is_secure_and_http_only(client):
+    response = sign_up(client)
+    cookie = response.headers["set-cookie"].lower()
+    assert "paisasense_session=" in cookie
+    assert "httponly" in cookie
+    assert "secure" in cookie
+    assert "samesite=lax" in cookie
+
+
+def test_login_starts_a_fresh_session(client):
+    # The CSRF token from before login must not survive login (no session fixation).
+    before = csrf_from(client.get("/login").text)
+    sign_up(client)
+    after = csrf_from(client.get("/").text)
+    assert before != after

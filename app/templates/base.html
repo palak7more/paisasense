@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PaisaSense{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+  <script src="{{ url_for('static', path='js/confirm.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">PaisaSense</a>
+    {% if user %}
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="link-button">Log out</button>
+      </form>
+    {% endif %}
+  </header>
+
+  {% if user %}
+    <nav class="tabs">
+      <a href="/">Home</a>
+      <a href="/spends">Spends</a>
+      <a href="/spends/new" class="add">+ Add</a>
+      <a href="/budgets">Budgets</a>
+      <a href="/goals">Goals</a>
+      <a href="/family">Family</a>
+      <a href="/sms">SMS</a>
+    </nav>
+  {% endif %}
+
+  <main class="container">
+    {% if errors %}
+      <div class="alert" role="alert">
+        <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

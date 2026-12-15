@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Family · PaisaSense{% endblock %}
+{% block content %}
+<h1>Family</h1>
+<p class="muted">Share bills and family spends with the people you live with. Your personal spends stay private.</p>
+
+<section class="card">
+  <h2>Join a family</h2>
+  <form method="post" action="/family/join" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Invite code
+      <input type="text" name="code" maxlength="12" autocomplete="off" placeholder="e.g. K7MQ2XRA" required>
+    </label>
+    <button type="submit" class="button">Join</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Or start a new family</h2>
+  <form method="post" action="/family/create" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Family name
+      <input type="text" name="name" maxlength="60" placeholder="The Sharma home" required>
+    </label>
+    <button type="submit" class="button">Create family</button>
+  </form>
+</section>
+{% endblock %}

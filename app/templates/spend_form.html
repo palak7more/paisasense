@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit spend" if spend else "Add spend" }} · PaisaSense{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ "Edit spend" if spend else "Add spend" }}</h1>
+
+  <form method="post" action="{{ '/spends/%d/edit' % spend.id if spend else '/spends/new' }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <label>Amount (₹)
+      <input type="text" name="amount" value="{{ form.amount }}" inputmode="decimal"
+             placeholder="250" required autofocus>
+    </label>
+
+    <label>Paid to
+      <input type="text" name="payee" value="{{ form.payee }}" maxlength="100"
+             placeholder="Swiggy, Raju Auto…" required>
+    </label>
+
+    <label>Category
+      <select name="category_id" required>
+        <option value="">Choose…</option>
+        {% for c in categories %}
+          <option value="{{ c.id }}" {% if form.category_id == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Date
+      <input type="date" name="spent_on" value="{{ form.spent_on }}" max="{{ today }}" required>
+    </label>
+
+    <label>Note <span class="hint">(optional)</span>
+      <input type="text" name="note" value="{{ form.note }}" maxlength="200">
+    </label>
+
+    <fieldset class="choice">
+      <legend>Who can see it?</legend>
+      <label><input type="radio" name="kind" value="personal" {% if form.kind != "family" %}checked{% endif %}>
+        Personal <span class="hint">only you</span></label>
+      <label><input type="radio" name="kind" value="family" {% if form.kind == "family" %}checked{% endif %}>
+        Family <span class="hint">shown on the family dashboard</span></label>
+    </fieldset>
+
+    <button type="submit" class="button">{{ "Save changes" if spend else "Add spend" }}</button>
+  </form>
+
+  {% if spend %}
+    <form method="post" action="/spends/{{ spend.id }}/delete" class="delete-form"
+          data-confirm="Delete this spend? This cannot be undone.">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button danger">Delete spend</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
