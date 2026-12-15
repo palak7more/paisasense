@@ -15,9 +15,10 @@ from app.routes.sms import needs_category_spends
 from app.routes.spends import spends_in_month
 from app.services import nudges
 from app.services.budget import check_budgets
-from app.services.months import previous_month_start
+from app.services.charts import daily_bars, donut_slices, percent_change
+from app.services.months import month_start, previous_month_start
 from app.services.summary import summarise
-from app.templating import render
+from app.templating import CHART_ORDER, render
 
 router = APIRouter()
 
@@ -69,6 +70,11 @@ def dashboard(request: Request, user: User = Depends(current_user),
         + ([good] if good else [])
     )
 
+    # Charts. The donut keeps the starting categories in a fixed order (so each
+    # always has its own colour) and folds every other category into "Other".
+    parts = [(name, summary.by_category.get(name, 0)) for name in CHART_ORDER]
+    parts.append(("Other", sum(p for n, p in summary.by_category.items() if n not in CHART_ORDER)))
+
     return render(
         request, "dashboard.html", user=user, month=today,
         summary=summary, budget_rows=budget_rows, unlimited=unlimited,
@@ -76,4 +82,6 @@ def dashboard(request: Request, user: User = Depends(current_user),
         warnings=[r for r in budget_rows if r.message], nudges=assistant,
         recent=spends[:RECENT_COUNT], category_names=names,
         waiting=len(needs_category_spends(session, user)),
+        slices=donut_slices(parts), day_bars=daily_bars(spends, month_start(today), today),
+        change=percent_change(summary.total_paise, last_month_summary.total_paise),
     )

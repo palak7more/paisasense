@@ -21,7 +21,8 @@ from app.database import get_session
 from app.models import Bill, BillShare, Family, FamilyInvite, FamilyMember, Spend, User
 from app.rate_limit import join_limiter
 from app.services.money import format_inr, parse_rupees, parse_rupees_or_zero
-from app.services.months import month_start, next_month_start
+from app.services.charts import daily_bars, percent_change
+from app.services.months import month_start, next_month_start, previous_month_start
 from app.services.split import equal_split, shares_add_up
 from app.templating import render
 
@@ -112,6 +113,9 @@ def family_page(request, user, session, errors=None, form=None):
     members = family_members(session, family)
     names = {m.id: m.name for m in members}
     spends = family_spends_in_month(session, list(names), today)
+    last_month = [s for s in family_spends_in_month(session, list(names), previous_month_start(today))
+                  if s.spent_on.day <= today.day]
+    member_totals = {m.id: sum(s.amount_paise for s in spends if s.user_id == m.id) for m in members}
     invites = session.exec(select(FamilyInvite).where(
         FamilyInvite.family_id == family.id, FamilyInvite.expires_at > now_ist())).all()
     return render(
@@ -119,6 +123,8 @@ def family_page(request, user, session, errors=None, form=None):
         members=members, names=names, spends=spends, spends_total=sum(s.amount_paise for s in spends),
         bills=bills_for(session, family, user, today), invites=invites, month=today,
         form=form or {"name": "", "amount": "", "due_date": "", "shares": {}},
+        member_totals=member_totals, day_bars=daily_bars(spends, month_start(today), today),
+        change=percent_change(sum(s.amount_paise for s in spends), sum(s.amount_paise for s in last_month)),
     )
 
 

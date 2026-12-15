@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Log in · PaisaSense{% endblock %}
 {% block content %}
+<div class="narrow">
+{% include "_welcome.html" %}
 <section class="card">
-  <h1>Log in</h1>
   <form method="post" action="/login" class="stack">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
@@ -15,7 +17,9 @@
     </label>
 
     <button type="submit" class="button">Log in</button>
+    <a href="/signup" class="button secondary">Create Account</a>
   </form>
-  <p class="muted">New here? <a href="/signup">Create an account</a></p>
 </section>
+<p class="trust">{{ icon("shield", 18) }} Your personal spends stay private to you</p>
+</div>
 {% endblock %}

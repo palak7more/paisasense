@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Needs a category · PaisaSense{% endblock %}
 {% block content %}
 <h1>Needs a category</h1>
@@ -13,13 +14,14 @@
 
     <form method="post" action="/needs-category/{{ s.id }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p class="label" style="margin-top: 0.75rem">What was it for?</p>
       <div class="quick-buttons">
         {% for name in quick %}
-          <button type="submit" name="choice" value="{{ name }}" class="button">{{ name }}</button>
+          <button type="submit" name="choice" value="{{ name }}" class="tile-button">{{ icon(category_icon(name)) }} {{ name }}</button>
         {% endfor %}
       </div>
       <details class="other">
-        <summary class="button secondary">Other…</summary>
+        <summary class="tile-button">{{ icon("menu") }} Other…</summary>
         <label>Category name <span class="hint">(leave empty for "Other")</span>
           <input type="text" name="other_name" maxlength="40" placeholder="e.g. Education">
         </label>

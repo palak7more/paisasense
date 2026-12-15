@@ -21,7 +21,7 @@
   {% endif %}
 
   {% if token %}
-    <p class="small muted">Token created on {{ token.created_at.strftime("%d %b %Y") }}.</p>
+    <p class="small muted">Token created on {{ (token.created_at | ist).strftime("%d %b %Y") }}.</p>
     <form method="post" action="/sms/token" data-confirm="Make a new token? The old one will stop working.">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <button type="submit" class="button">Make a new token</button>

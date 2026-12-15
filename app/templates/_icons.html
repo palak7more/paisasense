@@ -1,0 +1,36 @@
+{# Simple line icons drawn for PaisaSense. Use: {% from "_icons.html" import icon %} {{ icon("home") }} #}
+{% macro icon(name, size=22) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == "home" -%}<path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/>
+{%- elif name == "list" -%}<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>
+{%- elif name == "plus" -%}<path d="M12 5v14M5 12h14"/>
+{%- elif name == "target" -%}<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+{%- elif name == "users" -%}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.6 0 4.5 1.8 4.5 4.5"/>
+{%- elif name == "menu" -%}<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>
+{%- elif name == "food" -%}<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10"/><path d="M17 21V3c-2 1-3 4-3 7h3"/>
+{%- elif name == "grocery" -%}<path d="M3 4h2l2.5 11h11L21 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>
+{%- elif name == "fare" -%}<rect x="4" y="5" width="16" height="11" rx="3"/><path d="M4 11h16"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/>
+{%- elif name == "shopping" -%}<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+{%- elif name == "bills" -%}<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+{%- elif name == "health" -%}<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>
+{%- elif name == "recharge" -%}<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>
+{%- elif name == "tag" -%}<path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8" r="1.2"/>
+{%- elif name == "alert" -%}<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>
+{%- elif name == "check" -%}<path d="M5 12.5l4.5 4.5L19 7"/>
+{%- elif name == "sparkle" -%}<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>
+{%- elif name == "calendar" -%}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+{%- elif name == "trend" -%}<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>
+{%- elif name == "leaf" -%}<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/>
+{%- elif name == "house" -%}<path d="M3 11l9-7 9 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>
+{%- elif name == "wallet" -%}<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.2"/>
+{%- elif name == "message" -%}<path d="M4 5h16v11H8l-4 4V5z"/>
+{%- elif name == "logout" -%}<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>
+{%- elif name == "back" -%}<path d="M15 5l-7 7 7 7"/>
+{%- elif name == "shield" -%}<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>
+{%- elif name == "piggy" -%}<path d="M5 11a7 6 0 0 1 12-2.5h2.5v3.5L21 13v3h-3l-1.5 3H13v-2h-2v2H7.5L6 15.5A5 5 0 0 1 5 11z"/><circle cx="15.5" cy="11" r=".8"/>
+{%- elif name == "plane" -%}<path d="M2.5 13.5l19-7-5 15-3.5-6.5-6.5-3.5"/><path d="M13 15l-2.5 4.5"/>
+{%- else -%}<circle cx="12" cy="12" r="8"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}

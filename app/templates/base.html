@@ -1,36 +1,36 @@
+{% from "_icons.html" import icon %}
 <!DOCTYPE html>
 <html lang="en-IN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef3fc">
   <title>{% block title %}PaisaSense{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
   <script src="{{ url_for('static', path='js/confirm.js') }}" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">PaisaSense</a>
-    {% if user %}
-      <form method="post" action="/logout" class="inline">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit" class="link-button">Log out</button>
-      </form>
-    {% endif %}
-  </header>
-
+  {% set path = request.url.path %}
   {% if user %}
-    <nav class="tabs">
-      <a href="/">Home</a>
-      <a href="/spends">Spends</a>
-      <a href="/spends/new" class="add">+ Add</a>
-      <a href="/budgets">Budgets</a>
-      <a href="/goals">Goals</a>
-      <a href="/family">Family</a>
-      <a href="/sms">SMS</a>
-    </nav>
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">{{ icon("wallet", 18) }}</span> PaisaSense</a>
+      <details class="more">
+        <summary aria-label="More">{{ icon("menu") }}</summary>
+        <nav class="more-menu">
+          <a href="/budgets">{{ icon("target", 20) }} Budgets</a>
+          <a href="/categories">{{ icon("tag", 20) }} Categories</a>
+          <a href="/needs-category">{{ icon("list", 20) }} Needs a category</a>
+          <a href="/sms">{{ icon("message", 20) }} SMS reader</a>
+          <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">{{ icon("logout", 20) }} Log out</button>
+          </form>
+        </nav>
+      </details>
+    </header>
   {% endif %}
 
-  <main class="container">
+  <main class="container {% if not user %}no-nav{% endif %}">
     {% if errors %}
       <div class="alert" role="alert">
         <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
@@ -38,5 +38,15 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  {% if user %}
+    <nav class="tabbar" aria-label="Main">
+      <a href="/" class="{% if path == '/' %}on{% endif %}">{{ icon("home") }}<span>Home</span></a>
+      <a href="/spends" class="{% if path.startswith('/spends') and path != '/spends/new' %}on{% endif %}">{{ icon("list") }}<span>Spends</span></a>
+      <a href="/spends/new" class="{% if path == '/spends/new' %}on{% endif %}" aria-label="Add spend"><span class="plus">{{ icon("plus", 24) }}</span><span>Add</span></a>
+      <a href="/goals" class="{% if path.startswith('/goals') %}on{% endif %}">{{ icon("target") }}<span>Goals</span></a>
+      <a href="/family" class="{% if path.startswith('/family') %}on{% endif %}">{{ icon("users") }}<span>Family</span></a>
+    </nav>
+  {% endif %}
 </body>
 </html>

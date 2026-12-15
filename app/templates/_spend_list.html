@@ -1,12 +1,15 @@
 {# A list of spends. Needs: spends, category_names. #}
+{% from "_icons.html" import icon %}
 <ul class="spend-list">
   {% for s in spends %}
+    {% set cat = category_names.get(s.category_id, "Needs a category") %}
     <li>
       <a href="/spends/{{ s.id }}/edit">
-        <div>
+        <span class="cat-icon" style="background: {{ category_color(cat) }}1f; color: {{ category_color(cat) }}">{{ icon(category_icon(cat), 20) }}</span>
+        <div class="grow">
           <strong>{{ s.payee }}</strong>
           <span class="muted small">
-            {{ category_names.get(s.category_id, "Needs a category") }} · {{ s.spent_on.strftime("%d %b") }}
+            {{ cat }} · {{ s.spent_on.strftime("%d %b") }}
             {% if s.is_family %}<span class="tag">Family</span>{% endif %}
           </span>
         </div>

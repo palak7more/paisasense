@@ -38,7 +38,7 @@ def test_signup_logs_you_in(client, session):
 
     page = client.get("/")
     assert page.status_code == 200
-    assert "Hello, Asha" in page.text
+    assert "Hi Asha!" in page.text
 
     user = session.exec(select(User)).one()
     assert user.email == "asha@example.com"
@@ -67,7 +67,7 @@ def test_login_with_correct_password(client):
     log_out(client)
     response = log_in(client)
     assert response.status_code == 303
-    assert "Hello, Asha" in client.get("/").text
+    assert "Hi Asha!" in client.get("/").text
 
 
 def test_login_with_wrong_password(client):
@@ -180,7 +180,7 @@ def test_a_copied_cookie_stops_working_after_logout(client, other_client, sessio
 
     # The thief's browser works with the copied cookie, until the user logs out.
     other_client.cookies.set("paisasense_session", stolen)
-    assert "Hello, Asha" in other_client.get("/").text
+    assert "Hi Asha!" in other_client.get("/").text
 
     log_out(client)
     assert session.exec(select(UserSession)).first() is None
@@ -192,7 +192,7 @@ def test_logging_out_one_browser_keeps_the_other_logged_in(client, other_client)
     sign_up(client)
     log_in(other_client)            # the same person on a second device
     log_out(client)
-    assert "Hello, Asha" in other_client.get("/").text
+    assert "Hi Asha!" in other_client.get("/").text
 
 
 def test_expired_session_needs_login_again(client, session):

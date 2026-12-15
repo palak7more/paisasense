@@ -1,56 +1,62 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ "Edit spend" if spend else "Add spend" }} · PaisaSense{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>{{ "Edit spend" if spend else "Add spend" }}</h1>
+<div class="narrow">
+<div class="page-head">
+  <a href="{{ '/spends' if spend else '/' }}" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1>{{ "Edit Spend" if spend else "Add Spend" }}</h1>
+  <span style="width: 40px"></span>
+</div>
 
-  <form method="post" action="{{ '/spends/%d/edit' % spend.id if spend else '/spends/new' }}" class="stack">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<form method="post" action="{{ '/spends/%d/edit' % spend.id if spend else '/spends/new' }}" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-    <label>Amount (₹)
-      <input type="text" name="amount" value="{{ form.amount }}" inputmode="decimal"
-             placeholder="250" required autofocus>
-    </label>
+  <label class="amount-box" aria-label="Amount in rupees">
+    <span>₹</span>
+    <input type="text" name="amount" value="{{ form.amount }}" inputmode="decimal" placeholder="0" required autofocus>
+  </label>
 
+  <fieldset class="tiles">
+    <legend>What was it for?</legend>
+    {% for c in categories %}
+      <label class="tile">
+        <input type="radio" name="category_id" value="{{ c.id }}" required
+               {% if form.category_id == c.id|string %}checked{% endif %}>
+        <span>{{ icon(category_icon(c.name)) }} {{ c.name }}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+
+  <section class="card stack">
     <label>Paid to
-      <input type="text" name="payee" value="{{ form.payee }}" maxlength="100"
-             placeholder="Swiggy, Raju Auto…" required>
+      <input type="text" name="payee" value="{{ form.payee }}" maxlength="100" placeholder="Swiggy, Raju Auto…" required>
     </label>
-
-    <label>Category
-      <select name="category_id" required>
-        <option value="">Choose…</option>
-        {% for c in categories %}
-          <option value="{{ c.id }}" {% if form.category_id == c.id|string %}selected{% endif %}>{{ c.name }}</option>
-        {% endfor %}
-      </select>
-    </label>
-
     <label>Date
       <input type="date" name="spent_on" value="{{ form.spent_on }}" max="{{ today }}" required>
     </label>
-
     <label>Note <span class="hint">(optional)</span>
       <input type="text" name="note" value="{{ form.note }}" maxlength="200">
     </label>
+  </section>
 
-    <fieldset class="choice">
-      <legend>Who can see it?</legend>
-      <label><input type="radio" name="kind" value="personal" {% if form.kind != "family" %}checked{% endif %}>
-        Personal <span class="hint">only you</span></label>
-      <label><input type="radio" name="kind" value="family" {% if form.kind == "family" %}checked{% endif %}>
-        Family <span class="hint">shown on the family dashboard</span></label>
-    </fieldset>
+  <fieldset class="choice-wrap">
+    <legend class="label">Who can see it?</legend>
+    <div class="segmented" style="margin: 0">
+      <label><input type="radio" name="kind" value="personal" {% if form.kind != "family" %}checked{% endif %}><span>Personal · only you</span></label>
+      <label><input type="radio" name="kind" value="family" {% if form.kind == "family" %}checked{% endif %}><span>Family</span></label>
+    </div>
+  </fieldset>
 
-    <button type="submit" class="button">{{ "Save changes" if spend else "Add spend" }}</button>
+  <button type="submit" class="button">{{ "Save changes" if spend else "Add Expense" }}</button>
+</form>
+
+{% if spend %}
+  <form method="post" action="/spends/{{ spend.id }}/delete" class="delete-form"
+        data-confirm="Delete this spend? This cannot be undone.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="button danger">Delete spend</button>
   </form>
-
-  {% if spend %}
-    <form method="post" action="/spends/{{ spend.id }}/delete" class="delete-form"
-          data-confirm="Delete this spend? This cannot be undone.">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="button danger">Delete spend</button>
-    </form>
-  {% endif %}
-</section>
+{% endif %}
+</div>
 {% endblock %}

@@ -1,94 +1,160 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · PaisaSense{% endblock %}
+{% from "_icons.html" import icon %}
+{% block title %}Home · PaisaSense{% endblock %}
 {% block content %}
-<h1>Hello, {{ user.name }}</h1>
+<div class="greeting">
+  <div>
+    <h1>Hi {{ user.name }}! 👋</h1>
+    <p>Here's your financial snapshot</p>
+  </div>
+  <span class="avatar" aria-hidden="true">{{ user.name[:1] | upper }}</span>
+</div>
 
-{% if nudges %}
-  <section class="card assistant">
-    <h2>For you</h2>
-    <ul class="nudges">
-      {% for n in nudges %}<li class="{{ n.kind }}">{{ n.text }}</li>{% endfor %}
-    </ul>
-  </section>
-{% endif %}
+<nav class="segmented" aria-label="Dashboard">
+  <a href="/" class="on">Personal</a>
+  <a href="/family">Family</a>
+</nav>
 
 {% if waiting %}
-  <p class="notice"><a href="/needs-category">{{ waiting }} spend{{ "s" if waiting != 1 }} need{{ "s" if waiting == 1 }} a category</a></p>
+  <p class="notice">{{ icon("tag", 20) }} <a href="/needs-category">{{ waiting }} spend{{ "s" if waiting != 1 }} need{{ "s" if waiting == 1 }} a category</a></p>
 {% endif %}
 
-<section class="card stats">
-  <div>
-    <p class="label">Spent in {{ month.strftime("%B") }}</p>
+<div class="dash-grid">
+<div class="dash-col">
+
+  {# ---------------- this month's spending ---------------- #}
+  <section class="card">
+    <div class="hero-row">
+      <p class="label">This Month's Spending</p>
+      {% if change is not none %}
+        <span class="change {{ 'down' if change <= 0 else 'up' }}"
+              title="Compared with the same days last month">{{ "↓" if change <= 0 else "↑" }} {{ change | abs }}%</span>
+      {% endif %}
+    </div>
     <p class="big">{{ summary.total_paise | inr }}</p>
-  </div>
-  <div>
-    <p class="label">Money left</p>
-    {% if has_limits %}
-      <p class="big {% if money_left < 0 %}negative{% endif %}">{{ money_left | inr }}</p>
-    {% else %}
-      <p class="small"><a href="/budgets">Set monthly limits</a> to see this.</p>
-    {% endif %}
-  </div>
-</section>
-
-{% if warnings %}
-  <section class="card">
-    <h2>Warnings</h2>
-    <ul class="warnings">
-      {% for w in warnings %}
-        <li class="{{ w.status.level }}"><strong>{{ w.name }}:</strong> {{ w.message }}</li>
+    <div class="spark" role="img" aria-label="Spending each day this month">
+      {% for b in day_bars %}
+        <div class="spark-bar {% if not b.paise %}zero{% endif %}" style="height: {{ [b.height, 4] | max }}%"
+             title="{{ b.day.strftime('%d %b') }}: {{ b.paise | inr }}"></div>
       {% endfor %}
-    </ul>
-  </section>
-{% endif %}
-
-{% if budget_rows or summary.categories %}
-  <section class="card">
-    <h2>By category</h2>
-    <ul class="bars">
-      {% for r in budget_rows %}
-        <li>
-          <div class="bar-label">
-            <span>{{ r.name }}</span>
-            <span>{{ r.status.spent_paise | inr }} of {{ r.status.limit_paise | inr }}</span>
-          </div>
-          <div class="bar"><div class="bar-fill {{ r.status.level }}" style="width: {{ r.status.used_percent }}%"></div></div>
-        </li>
-      {% endfor %}
-      {% for c in unlimited %}
-        <li>
-          <div class="bar-label"><span>{{ c.name }}</span><span>{{ c.paise | inr }} <span class="muted small">no limit</span></span></div>
-        </li>
-      {% endfor %}
-    </ul>
-    <p class="small"><a href="/budgets">Change limits</a></p>
-  </section>
-{% endif %}
-
-{% if summary.categories %}
-  <section class="card stats">
-    <div>
-      <p class="label">Highest category</p>
-      <p class="stat">{{ summary.top_category.name }}</p>
-      <p class="muted small">{{ summary.top_category.paise | inr }}</p>
     </div>
-    <div>
-      <p class="label">Highest payee</p>
-      <p class="stat">{{ summary.top_payee }}</p>
-      <p class="muted small">{{ summary.top_payee_paise | inr }}</p>
+    <div class="spark-caption muted"><span>1 {{ month.strftime("%b") }}</span><span>Today</span></div>
+    <div class="stats" style="margin-top: 0.9rem">
+      <div>
+        <p class="label">Money left</p>
+        {% if has_limits %}
+          <p class="stat {% if money_left < 0 %}negative{% endif %}">{{ money_left | inr }}</p>
+        {% else %}
+          <p class="small"><a href="/budgets">Set monthly limits</a></p>
+        {% endif %}
+      </div>
+      {% if summary.top_payee %}
+        <div>
+          <p class="label">Highest payee</p>
+          <p class="stat">{{ summary.top_payee }}</p>
+          <p class="muted small" style="margin:0">{{ summary.top_payee_paise | inr }}</p>
+        </div>
+      {% endif %}
     </div>
   </section>
 
-  <section class="card">
-    <h2>Recent spends</h2>
-    {% set spends = recent %}
-    {% include "_spend_list.html" %}
-    <p><a href="/spends">See all spends</a></p>
-  </section>
-{% else %}
-  <section class="card empty">
-    <p>No spends yet this month.</p>
-    <a class="button" href="/spends/new">Add your first spend</a>
-  </section>
-{% endif %}
+  {# ---------------- slow down alert ---------------- #}
+  {% if warnings %}
+    {% set w = warnings[0] %}
+    <section class="card alert-card {{ w.status.level }}" role="alert">
+      <span class="alert-icon">{{ icon("alert", 26) }}</span>
+      <h2>{{ "Limit crossed!" if w.status.level == "over" else "Slow down!" }}</h2>
+      <p><strong>{{ w.name }}:</strong> {{ w.message }}</p>
+      <div class="bar"><div class="bar-fill {{ w.status.level }}" style="width: {{ w.status.used_percent }}%"></div></div>
+      <p class="small">{{ w.status.spent_paise | inr }} of {{ w.status.limit_paise | inr }}</p>
+      {% if warnings | length > 1 %}
+        <ul class="more-warnings">
+          {% for other in warnings[1:] %}<li><strong>{{ other.name }}:</strong> {{ other.message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {# ---------------- assistant ---------------- #}
+  {% if nudges %}
+    <section class="card">
+      <h2 class="assistant-head">{{ icon("sparkle", 20) }} For you</h2>
+      <ul class="nudges">
+        {% set nudge_icons = {"over": "alert", "pace": "trend", "bill": "calendar", "goal": "target", "good": "leaf"} %}
+        {% for n in nudges %}
+          <li class="{{ n.kind }}"><span class="nudge-icon">{{ icon(nudge_icons[n.kind], 20) }}</span><span>{{ n.text }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+</div>
+<div class="dash-col">
+
+  {% if slices %}
+    {# ---------------- where your money goes ---------------- #}
+    <section class="card">
+      <h2>Where Your Money Goes</h2>
+      <div class="donut-wrap">
+        <svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Spending by category">
+          <circle class="track" cx="60" cy="60" r="48" pathLength="1000"/>
+          {% for s in slices %}
+            <circle class="slice" cx="60" cy="60" r="48" pathLength="1000" stroke="{{ category_color(s.name) }}"
+                    stroke-dasharray="{{ s.length }} {{ 1000 - s.length }}" stroke-dashoffset="{{ -s.start }}">
+              <title>{{ s.name }}: {{ s.paise | inr }} ({{ s.percent }}%)</title>
+            </circle>
+          {% endfor %}
+        </svg>
+        <ul class="legend">
+          {% for s in slices %}
+            <li><span class="dot" style="background: {{ category_color(s.name) }}"></span>
+                <span>{{ s.name }}</span><span class="pct">{{ s.percent }}%</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  {% endif %}
+
+  {% if budget_rows or summary.categories %}
+    {# ---------------- limits ---------------- #}
+    <section class="card">
+      <h2>By category <a href="/budgets" class="small">Limits</a></h2>
+      <ul class="bars">
+        {% for r in budget_rows %}
+          <li>
+            <div class="bar-label">
+              <span>{{ r.name }}</span>
+              <span>{{ r.status.spent_paise | inr }} of {{ r.status.limit_paise | inr }}</span>
+            </div>
+            <div class="bar"><div class="bar-fill {{ r.status.level }}" style="width: {{ r.status.used_percent }}%"></div></div>
+            <p class="bar-note {{ r.status.level }}">
+              {% if r.status.money_left_paise >= 0 %}{{ r.status.money_left_paise | inr }} left{% else %}{{ (-r.status.money_left_paise) | inr }} over{% endif %}
+              · {{ r.status.days_left }} day{{ "s" if r.status.days_left != 1 }} left
+            </p>
+          </li>
+        {% endfor %}
+        {% for c in unlimited %}
+          <li class="bar-label"><span>{{ c.name }}</span><span>{{ c.paise | inr }} <span class="muted small">no limit</span></span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if recent %}
+    {# ---------------- recent spends ---------------- #}
+    <section class="card">
+      <h2>Recent spends <a href="/spends" class="small">See all</a></h2>
+      {% set spends = recent %}
+      {% include "_spend_list.html" %}
+    </section>
+  {% else %}
+    <section class="card empty">
+      <span class="goal-icon" style="margin: 0 auto">{{ icon("wallet") }}</span>
+      <p>No spends yet this month.</p>
+      <a class="button" href="/spends/new">Add your first spend</a>
+    </section>
+  {% endif %}
+
+</div>
+</div>
 {% endblock %}

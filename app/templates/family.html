@@ -1,51 +1,96 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}Family · PaisaSense{% endblock %}
 {% block content %}
-<h1>{{ family.name }}</h1>
-<p class="small muted">Members: {% for m in members %}{{ m.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+<div class="page-head">
+  <h1 style="display:flex; align-items:center; gap:0.5rem">{{ icon("users", 24) }} {{ family.name }}</h1>
+</div>
+
+<nav class="segmented" aria-label="Dashboard">
+  <a href="/">Personal</a>
+  <a href="/family" class="on">Family</a>
+</nav>
+
+<div class="dash-grid">
+<div class="dash-col">
+
+{# ---------------- total family spending ---------------- #}
+<section class="card navy-card">
+  <div class="hero-row">
+    <p class="label">Total Family Spending · {{ month.strftime("%B") }}</p>
+    {% if change is not none %}
+      <span class="change {{ 'down' if change <= 0 else 'up' }}" title="Compared with the same days last month">
+        {{ "↓" if change <= 0 else "↑" }} {{ change | abs }}%</span>
+    {% endif %}
+  </div>
+  <p class="big">{{ spends_total | inr }}</p>
+  <div class="spark" role="img" aria-label="Family spending each day this month">
+    {% for b in day_bars %}
+      <div class="spark-bar {% if not b.paise %}zero{% endif %}" style="height: {{ [b.height, 4] | max }}%"
+           title="{{ b.day.strftime('%d %b') }}: {{ b.paise | inr }}"></div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------------- members ---------------- #}
+<section class="card">
+  <h2>Family Members</h2>
+  <div class="members">
+    {% for m in members %}
+      <div class="member">
+        <span class="avatar">{{ m.name[:1] | upper }}</span>
+        <span>{{ "You" if m.id == user.id else m.name }}</span>
+        <strong>{{ member_totals.get(m.id, 0) | inr }}</strong>
+      </div>
+    {% endfor %}
+  </div>
+  <p class="small muted">Amounts are spends each person marked as Family this month.</p>
+</section>
 
 {# ---------------- bills ---------------- #}
 <section class="card">
-  <h2>Bills</h2>
+  <h2>Bills &amp; Shared Expenses</h2>
   {% for v in bills %}
     <div class="bill {% if v.all_paid %}done{% endif %}">
-      <div class="bar-label">
-        <strong>{{ v.bill.name }}</strong>
-        <span class="amount">{{ v.bill.amount_paise | inr }}</span>
-      </div>
-      <p class="small {% if not v.all_paid and v.days_until_due < 0 %}negative{% elif not v.all_paid and v.days_until_due <= 3 %}warn-text{% else %}muted{% endif %}">
-        Due {{ v.bill.due_date.strftime("%d %b %Y") }}
-        {% if v.all_paid %}· all paid
-        {% elif v.days_until_due < 0 %}· overdue
-        {% elif v.days_until_due == 0 %}· due today
-        {% else %}· in {{ v.days_until_due }} day{{ "s" if v.days_until_due != 1 }}{% endif %}
-      </p>
-      <ul class="shares">
-        {% for s in v.shares %}
-          <li>
-            <span>{{ names.get(s.user_id, "Former member") }}</span>
-            <span>{{ s.share_paise | inr }}
-              {% if s.paid %}<span class="tag paid">Paid</span>{% else %}<span class="tag unpaid">Not paid</span>{% endif %}
-            </span>
-          </li>
-        {% endfor %}
-      </ul>
-      <div class="bill-actions">
-        {% if v.my_share %}
-          <form method="post" action="/family/bills/{{ v.bill.id }}/paid" class="inline">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="button small-button">
-              {{ "Mark my share unpaid" if v.my_share.paid else "I paid my share (" ~ (v.my_share.share_paise | inr) ~ ")" }}
-            </button>
-          </form>
-        {% endif %}
-        {% if v.bill.created_by == user.id %}
-          <form method="post" action="/family/bills/{{ v.bill.id }}/delete" class="inline"
-                data-confirm="Delete this bill for everyone?">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="button danger small-button">Delete</button>
-          </form>
-        {% endif %}
+      <span class="bill-icon">{{ icon("check" if v.all_paid else ("house" if "rent" in v.bill.name.lower() or "emi" in v.bill.name.lower() else "bills"), 20) }}</span>
+      <div class="grow">
+        <div class="bar-label">
+          <strong>{{ v.bill.name }}</strong>
+          <span class="amount">{{ v.bill.amount_paise | inr }}</span>
+        </div>
+        <p class="small {% if not v.all_paid and v.days_until_due < 0 %}negative{% elif not v.all_paid and v.days_until_due <= 3 %}negative{% else %}muted{% endif %}">
+          {% if v.all_paid %}All paid · due {{ v.bill.due_date.strftime("%d %b") }}
+          {% elif v.days_until_due < 0 %}Overdue since {{ v.bill.due_date.strftime("%d %b") }}
+          {% elif v.days_until_due == 0 %}Due today
+          {% else %}Due in {{ v.days_until_due }} day{{ "s" if v.days_until_due != 1 }} · {{ v.bill.due_date.strftime("%d %b") }}{% endif %}
+        </p>
+        <ul class="shares">
+          {% for s in v.shares %}
+            <li>
+              <span>{{ names.get(s.user_id, "Former member") }}</span>
+              <span>{{ s.share_paise | inr }}
+                {% if s.paid %}<span class="tag paid">Paid</span>{% else %}<span class="tag unpaid">Not paid</span>{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="bill-actions">
+          {% if v.my_share %}
+            <form method="post" action="/family/bills/{{ v.bill.id }}/paid" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="button small-button {% if v.my_share.paid %}secondary{% endif %}">
+                {{ "Mark my share unpaid" if v.my_share.paid else "I paid my share (" ~ (v.my_share.share_paise | inr) ~ ")" }}
+              </button>
+            </form>
+          {% endif %}
+          {% if v.bill.created_by == user.id %}
+            <form method="post" action="/family/bills/{{ v.bill.id }}/delete" class="inline"
+                  data-confirm="Delete this bill for everyone?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="button danger small-button">Delete</button>
+            </form>
+          {% endif %}
+        </div>
       </div>
     </div>
   {% else %}
@@ -53,6 +98,29 @@
   {% endfor %}
 </section>
 
+</div>
+<div class="dash-col">
+
+{# ---------------- family spends ---------------- #}
+<section class="card">
+  <h2>Family spends</h2>
+  {% if spends %}
+    <ul class="spend-list">
+      {% for s in spends %}
+        <li><div class="row">
+          <span class="avatar" style="width:40px; height:40px; font-size:0.95rem">{{ names.get(s.user_id, "?")[:1] | upper }}</span>
+          <div class="grow"><strong>{{ s.payee }}</strong>
+            <span class="muted small">{{ names.get(s.user_id) }} · {{ s.spent_on.strftime("%d %b") }}</span></div>
+          <span class="amount">{{ s.amount_paise | inr }}</span>
+        </div></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No family spends this month. When you add a spend, choose <strong>Family</strong> to show it here.</p>
+  {% endif %}
+</section>
+
+{# ---------------- add a bill ---------------- #}
 <section class="card">
   <h2>Add a bill</h2>
   <form method="post" action="/family/bills" class="stack">
@@ -78,35 +146,15 @@
   </form>
 </section>
 
-{# ---------------- family spends ---------------- #}
-<section class="card">
-  <h2>Family spends in {{ month.strftime("%B") }}</h2>
-  {% if spends %}
-    <p class="label">Total</p>
-    <p class="big">{{ spends_total | inr }}</p>
-    <ul class="spend-list">
-      {% for s in spends %}
-        <li><div class="row">
-          <div><strong>{{ s.payee }}</strong>
-            <span class="muted small">{{ names.get(s.user_id) }} · {{ s.spent_on.strftime("%d %b") }}</span></div>
-          <span class="amount">{{ s.amount_paise | inr }}</span>
-        </div></li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">No family spends this month. When you add a spend, choose <strong>Family</strong> to show it here.</p>
-  {% endif %}
-</section>
-
 {# ---------------- invites ---------------- #}
 <section class="card">
   <h2>Invite someone</h2>
   {% for i in invites %}
-    <p>Code <code class="invite">{{ i.code }}</code> <span class="small muted">works until {{ i.expires_at.strftime("%d %b, %I:%M %p") }}</span></p>
+    <p>Code <code class="invite">{{ i.code }}</code> <span class="small muted">works until {{ (i.expires_at | ist).strftime("%d %b, %I:%M %p") }}</span></p>
   {% endfor %}
   <form method="post" action="/family/invite">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <button type="submit" class="button secondary">Make an invite code (lasts 48 hours)</button>
+    <button type="submit" class="button secondary block">Make an invite code (lasts 48 hours)</button>
   </form>
 </section>
 
@@ -114,4 +162,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <button type="submit" class="button danger">Leave family</button>
 </form>
+
+</div>
+</div>
 {% endblock %}
