@@ -49,9 +49,11 @@ Content-Type: application/json
 {"text": "the SMS"}</pre>
   <ul class="small">
     <li>Only the amount, payee and date are saved. The SMS itself is never stored.</li>
-    <li>OTPs, failed payments, refunds, money received, requests and future debits are ignored.</li>
+    <li>Refunds and money received are saved as income. Failed payments are kept for your record but never counted.</li>
+    <li>OTPs, payment requests and future debits are ignored.</li>
     <li>The same SMS sent twice is saved once.</li>
-    <li>Spends from SMS are Personal.</li>
+    <li>Spends from SMS are Personal, and you get a payment notification with your updated Safe-to-Spend.</li>
+    <li>This works on Android with an SMS-forwarding app you choose. PaisaSense cannot read your UPI apps or SMS by itself, and iPhones do not allow SMS forwarding to apps.</li>
   </ul>
 </section>
 {% endblock %}

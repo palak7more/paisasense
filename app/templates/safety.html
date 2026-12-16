@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Money safety · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow stack">
+<div class="page-head"><h1>Money safety</h1></div>
+
+<section class="card stack" id="check">
+  <h2 style="margin:0">Check a message</h2>
+  <p class="small muted" style="margin:0">Paste an SMS, WhatsApp message or what a caller told you. PaisaSense looks for common scam warning signs. The message is not saved.</p>
+  <form method="post" action="/safety/check#check" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="sr-only" for="message">Message</label>
+    <textarea id="message" name="message" rows="4" maxlength="2000" required>{{ message }}</textarea>
+    <button type="submit" class="button">Check for warning signs</button>
+  </form>
+  {% if checked %}
+    {% if signs %}
+      <div class="nudge bad" role="status"><span class="nudge-icon">{{ icon("alert", 20) }}</span>
+        <div><strong>{{ signs | length }} warning sign{{ "s" if signs | length > 1 }} found.</strong> Do not pay, share an OTP or PIN, or open links from this message.</div></div>
+      <ul class="tip-list">
+        {% for s in signs %}<li><strong>{{ s.title }}</strong><span class="small">{{ s.why }}</span></li>{% endfor %}
+      </ul>
+    {% else %}
+      <div class="nudge" role="status"><span class="nudge-icon">{{ icon("shield", 20) }}</span>
+        <div><strong>No common warning signs found.</strong> That does not mean it is safe. If it asks for money or details, check with the bank or person directly using a number you already know.</div></div>
+    {% endif %}
+    <p class="small muted" style="margin:0">This is a check for common patterns, not a guarantee. PaisaSense cannot detect every fraud.</p>
+  {% endif %}
+</section>
+
+<section class="card stack">
+  <h2 style="margin:0">Your recent safety alerts</h2>
+  {% if alerts %}
+    <ul class="tip-list">
+      {% for a in alerts %}<li><strong>{{ a.title }}</strong><span class="small">{{ a.body }} · {{ (a.created_at | ist).strftime("%d %b") }}</span></li>{% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted small" style="margin:0">No safety alerts. You get one for a large payment, a possible duplicate or a big first payment to someone new{% if user %} (change these in <a href="/settings">Settings</a>){% endif %}.</p>
+  {% endif %}
+</section>
+
+<section class="card stack">
+  <h2 style="margin:0">Last 30 days: worth a look</h2>
+  <p class="small muted" style="margin:0">From the payments you recorded. If you don't recognise one, check your bank statement.</p>
+  <p class="label">Large payments (₹{{ (large_limit // 100) }} or more)</p>
+  {% if large %}<ul class="plain-list">{% for s in large %}<li><a href="/spends/{{ s.id }}/edit">{{ s.payee }}</a> <span class="muted small">{{ s.spent_on.strftime("%d %b") }}</span> <strong>{{ s.amount_paise | inr }}</strong></li>{% endfor %}</ul>
+  {% else %}<p class="small muted" style="margin:0">None.</p>{% endif %}
+  <p class="label">First payments to someone new</p>
+  {% if new_payees %}<ul class="plain-list">{% for s in new_payees %}<li><a href="/spends/{{ s.id }}/edit">{{ s.payee }}</a> <span class="muted small">{{ s.spent_on.strftime("%d %b") }}</span> <strong>{{ s.amount_paise | inr }}</strong></li>{% endfor %}</ul>
+  {% else %}<p class="small muted" style="margin:0">None.</p>{% endif %}
+  <p class="label">Failed payments</p>
+  {% if failed %}<ul class="plain-list">{% for s in failed %}<li><a href="/spends/{{ s.id }}/edit">{{ s.payee }}</a> <span class="muted small">{{ s.spent_on.strftime("%d %b") }}</span> <strong>{{ s.amount_paise | inr }}</strong></li>{% endfor %}</ul>
+  <p class="small muted" style="margin:0">If money left your account for a failed payment, it is usually returned within a few working days. Ask your bank if it isn't.</p>
+  {% else %}<p class="small muted" style="margin:0">None.</p>{% endif %}
+</section>
+
+<section class="card stack">
+  <h2 style="margin:0">Stay safe with UPI and cards</h2>
+  <ul class="tip-list">
+    {% for title, text in tips %}<li><strong>{{ title }}</strong><span class="small">{{ text }}</span></li>{% endfor %}
+  </ul>
+  <p class="small muted" style="margin:0">PaisaSense never asks for your bank PIN, OTP or card details, and cannot see your bank or UPI apps.</p>
+</section>
+</div>
+{% endblock %}

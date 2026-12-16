@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Upload a bill · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <a href="/bills" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1>Upload a bill</h1><span style="width:40px"></span>
+</div>
+<section class="card">
+  {% for capture in [true, false] %}
+  <form method="post" action="/bills/upload" enctype="multipart/form-data" class="upload-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if capture %}
+      <label class="upload-box">{{ icon("camera", 28) }}<span><strong>Take a photo</strong><br><span class="small muted">Opens the camera on your phone</span></span>
+        <input type="file" name="file" accept="image/*" capture="environment" data-autosubmit required></label>
+    {% else %}
+      <label class="upload-box">{{ icon("upload", 28) }}<span><strong>Choose a PDF or image</strong><br><span class="small muted">PDF, JPEG, PNG or WebP, up to 5 MB</span></span>
+        <input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp" data-autosubmit required></label>
+    {% endif %}
+    <noscript><button type="submit" class="button small-button">Upload</button></noscript>
+  </form>
+  {% endfor %}
+  <p class="small muted" data-uploading hidden>Reading your bill…</p>
+</section>
+<section class="card">
+  <h2>What happens next</h2>
+  <ul class="small">
+    <li>The file is saved privately in your document vault. Only you can open it.</li>
+    <li>PDF bills with text are read on our server: provider, amount, bill date and due date.</li>
+    <li>Photos and scanned PDFs are read by Claude AI {% if ai_on %}(on for you){% else %}only if you turn it on in <a href="/settings">Settings</a>; otherwise you type the details{% endif %}.</li>
+    <li>You always check the details before anything is saved.</li>
+  </ul>
+</section>
+</div>
+{% endblock %}

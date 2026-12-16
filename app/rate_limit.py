@@ -39,3 +39,4 @@ join_limiter = RateLimiter(max_requests=10, per_seconds=60)  # family invite cod
 # and per IP address, so one machine cannot try many accounts.
 login_email_limiter = RateLimiter(max_requests=5, per_seconds=60)
 login_ip_limiter = RateLimiter(max_requests=20, per_seconds=60)
+assistant_limiter = RateLimiter(max_requests=20, per_seconds=60)  # questions to the assistant, per user

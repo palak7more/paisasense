@@ -13,4 +13,23 @@
     <button type="submit" class="button danger">Delete goal</button>
   </form>
 </section>
+{% if history is defined %}
+<section class="card">
+  <h2>Take money out</h2>
+  <form method="post" action="/goals/{{ goal.id }}/deposit" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="text" name="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount to take out" required>
+    <button type="submit" name="action" value="withdraw" class="button secondary small-button">Take out</button>
+  </form>
+</section>
+<section class="card">
+  <h2>History</h2>
+  {% if history %}
+    <ul class="shares">
+      {% for d in history %}<li><span>{{ d.deposited_on.strftime("%d %b %Y") }}</span>
+        <span class="{{ 'good-num' if d.amount_paise > 0 else 'negative' }}">{{ "+" if d.amount_paise > 0 }}{{ d.amount_paise | inr }}</span></li>{% endfor %}
+    </ul>
+  {% else %}<p class="muted small">No money added through "Add money" yet.</p>{% endif %}
+</section>
+{% endif %}
 {% endblock %}

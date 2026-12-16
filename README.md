@@ -119,14 +119,21 @@ Before using it for real: set `DEMO_MODE` to `false`, use a paid database with b
 
 | Screen | What you can do |
 |---|---|
-| Home | Spent this month, money left, a bar per category against its limit, highest category and payee, warnings, recent spends, and up to 3 nudges from the assistant |
-| Add spend | Amount, payee, category, date, note, Personal or Family |
-| Spends | Every spend in a month. Tap one to edit or delete it |
-| Budgets | A monthly limit for each category |
-| Goals | Target, saved so far, target date, progress, and how much to save each day and month |
-| Family | Create a family or join with an invite code that expires in 48 hours. Family spends, bills with due dates, each person's share, who has paid |
+| Home | **Safe-to-Spend** for today (see the maths below), balance, income and spending this month, bills coming up in 7 days, goals, a bar per category against its limit, warnings and up to 3 nudges. After you record a payment it shows "₹X paid to Y" with your new Safe-to-Spend |
+| Talk to PaisaSense | Ask about your balance, safe daily spend, categories, bills, goals, income, family spending, last month or a month-end estimate, in English, Hindi or Marathi, by typing or by voice. Say "Spent 250 on Swiggy" or "Swiggy pe 250 kharch kiye" to get a spend to check and save. Replies can be read aloud |
+| Money: Spends, Income, Daily | Spends with account, status (completed or failed), Personal or Family, and an equal split with family members. Duplicate check before saving. Refunds. Income from salary, stipend, pocket money, freelance and more. A day-by-day view |
+| Accounts | Bank, cash and wallet balances: opening balance + income − spends ± transfers between your own accounts (transfers are not spending) |
+| Bills & subscriptions | Rent, EMI, electricity, mobile, OTT and income dates, with reminders, "Paid" (records the spend and moves to the next due date) and "Skip". Upload a bill photo or PDF: the details are read, you check them, then save |
+| Calendar | Bills, income dates and goal deadlines for a month |
+| Insights | Month-end estimate, income vs spending for 6 months, this month vs last, financial health score, payments that look like subscriptions, who you pay most |
+| Budgets, Goals | A monthly limit for each category. Savings goals with deposits and withdrawals, and an emergency fund preset |
+| Family | Roles (admin, member, contributor, viewer). Shared bills, family goals, who paid and who owes, settle up, monthly family report you can print |
+| Documents | A private vault for bills, receipts, insurance, warranty and tax papers, with search |
+| Import | Upload a bank statement CSV, check the rows, save. Repeats and transfers are unticked |
+| Notifications | Payment confirmations, bill reminders, budget and safety alerts. Each can be turned off in Settings. Shown in the browser while the app is open |
+| Money safety | Check a message for scam warning signs, your safety alerts, large, new and failed payments, and UPI safety tips |
+| Settings | Monthly budget, savings to set aside, month start day, large-payment amount, language, AI on or off, notification choices |
 | SMS | Make or delete your personal token for the SMS reader |
-| Needs a category | Spends from SMS the app could not categorise, with one-tap Fare / Grocery / Other buttons |
 
 ## How the code is organised
 
@@ -142,7 +149,11 @@ app/
   rate_limit.py    limits repeated requests
   templating.py    page rendering, the ₹ formatting filter
   demo.py          made-up demo data
-  routes/          one file per area: dashboard, spends, categories, budgets, goals, sms, family
+  forms.py         shared form checks (dates, amounts, text, own account)
+  uploads.py       reads an uploaded file safely (size limit, real file type)
+  routes/          one file per area: dashboard, spends, money (income, accounts, transfers), bills,
+                   documents, importer, insights, assistant, safety, settings, categories, budgets,
+                   goals, sms, family
   services/        the maths and rules, as plain functions:
     money.py         typed amounts to paise, paise to "₹1,50,000"
     months.py        month boundaries
@@ -151,7 +162,17 @@ app/
     goals.py         daily amount for savings goals
     split.py         splitting bills so shares add up exactly
     sms_parser.py    reading bank SMS, choosing a category
-    nudges.py        the assistant's rule-based nudges
+    nudges.py        the rule-based nudges on Home
+    safe_to_spend.py Safe-to-Spend for today
+    schedule.py      next due dates for monthly, quarterly, yearly bills
+    ledger.py        balances, income, what is due, family shares, settings
+    alerts.py        notifications (never twice for the same thing)
+    insights.py      forecast, comparisons, health score, subscriptions, recipients
+    assistant.py     Talk to PaisaSense: facts, built-in answers, "Spent 250 on Swiggy"
+    ai.py            Claude (optional): grounded answers and reading bill photos
+    bill_reader.py   bill details from PDF text
+    statement.py     bank statement CSV
+    safety.py        scam warning signs in a message
   templates/       Jinja2 pages
   static/          CSS and JavaScript
 migrations/        Alembic database migrations
@@ -161,6 +182,19 @@ tests/             pytest tests, one file per area
 Routes deal with the web: reading forms, checking who you are, saving to the database. All calculations are in `services/` as plain functions, so they are tested without a server.
 
 ## The maths
+
+### Safe-to-Spend (`services/safe_to_spend.py`)
+
+- plan = your monthly budget, or the income recorded this period if there is no budget
+- usable = plan − savings to set aside − bills and family shares still due this period
+- per day = (usable − spent before today) / days left including today, rounded down to the rupee
+- left today = per day − spent today
+
+Example (tested): ₹7,000 usable with 20 days left gives ₹350 a day. Spends that failed never count. If the plan is already used up it says so instead of showing a number.
+
+### Month-end estimate (`services/insights.py`)
+
+estimate = spent so far + your usual daily spending (last 60 days, bills left out) × days left + bills still due. With less than 14 days of history it is marked rough. It is always labelled "Estimate" and never stored as a spend.
 
 ### Overspend warning (`services/budget.py`)
 
@@ -188,14 +222,20 @@ An equal split gives the leftover paise one each to the first people, so ₹100 
 
 `POST /api/sms` with `{"text": "..."}` and the header `Authorization: Bearer <your token>`.
 
-1. Ignores OTPs, failed or declined payments, refunds, money received, payment requests and future debits.
+1. Ignores OTPs, payment requests and future debits. Refunds and money received are saved as income; failed payments are saved as failed and never counted.
 2. Finds the amount, payee and date.
 3. Picks a category: your past choice for that payee, then built-in shop rules, then "Needs a category".
 4. The same message twice is saved once. Messages over 600 characters are refused, and each address may send at most 20 requests a minute.
 
-Answers: `{"status": "saved", ...}`, `{"status": "ignored", "reason": "otp"}` or `{"status": "duplicate"}`.
+Answers: `{"status": "saved", ...}`, `"refund_saved"`, `"income_saved"`, `"failed_saved"`, `{"status": "ignored", "reason": "otp"}` or `{"status": "duplicate"}`.
 
-### Assistant (`services/nudges.py`)
+PaisaSense cannot read your SMS or UPI apps by itself. This works only with an SMS-forwarding app you install on Android.
+
+### Talk to PaisaSense (`services/assistant.py`, `services/ai.py`)
+
+Every answer starts from a snapshot of your own figures, all worked out by `services/`. With no AI key, built-in rules spot what you asked (English, Hinglish, Hindi or Marathi) and fill a sentence with those figures. If the server has `ANTHROPIC_API_KEY` **and** you turn on AI in Settings (off by default), Claude writes the reply, but it is given only the already-formatted figures and told never to calculate or invent anything. If Claude fails, the built-in answer is used. Your email and password are never sent. "Spent 250 on Swiggy" never saves by itself: you get a card to check and tap Save. Voice uses your browser's speech recognition (Chrome, Edge, Android) and reading aloud uses its speech voice.
+
+### Nudges (`services/nudges.py`)
 
 At most 3 nudges, most urgent first: a category over its limit, a family bill due within 3 days with your share, a category on pace to go over, a goal that is behind with the new daily amount, and good news such as spending less on food than by this day last month. It is all plain rules and needs no AI key.
 
@@ -209,14 +249,16 @@ At most 3 nudges, most urgent first: a category over its limit, a family bill du
 | The server checks ownership or family membership on every request | Every lookup goes through a check: `own_spend`, `own_goal`, `own_category`, `require_family`, `family_bill`. Someone else's record answers 404, so its existence is not revealed | `test_family.py` walks **every** GET page as another family member and checks no personal spend appears. Edits, deletes and categorising are refused too |
 | Passwords hashed with a well-known library. Secure, HTTP-only session cookies. CSRF on forms | Argon2 (`argon2-cffi`). Sessions are kept on the server (`UserSession` table, storing only a hash of the session id), so logging out really ends the session, even for a copied cookie. The cookie is signed, HttpOnly, Secure and SameSite=Lax, and a fresh session starts at login. Every form carries a CSRF token checked on the server | `test_auth.py`; `test_rules.py` posts to **every** form address without a token and expects 403 |
 | Never store a full SMS | Only amount, payee, date and source are saved. Repeats are spotted with a keyed one-way hash (HMAC) that cannot be turned back into text. The text is never logged | `test_sms_api.py` looks through every saved column for the message |
-| Normal code does all the maths. AI never calculates | There is no AI in the app. Every amount comes from `services/` | — |
+| Normal code does all the maths. AI never calculates | Every amount comes from `services/`. Claude is optional, off for each user until they turn it on, and only gets figures already formatted, with instructions to quote them and not calculate. Values Claude reads from a bill are checked again and shown for the user to confirm | `test_assistant.py`, `test_bills_docs.py` |
+| Uploads are private and safe | The file type is read from the file's first bytes (PDF, JPEG, PNG, WebP only), with a size limit. Files are served only to their owner, with `nosniff`, no caching and a strict Content-Security-Policy | `test_bills_docs.py` |
+| Predictions are never mixed with records | Forecasts are worked out when the page opens and labelled "Estimate"; nothing predicted is saved | `test_family_plus.py` |
 | Asia/Kolkata time zone | All "today" and "now" values come from `clock.py`, which uses Asia/Kolkata | — |
 
 Also: logging in is limited to 5 tries a minute per email and 20 a minute per IP address; personal API tokens are random and stored only as a SHA-256 hash; the app refuses to start without a real `SECRET_KEY`; browser errors show a friendly page with no internal details, while the API answers in JSON.
 
 ## Not built (on purpose)
 
-Android app, location suggestions, real payments, linking bank accounts. (Putting it online is only for a demo, above.)
+Android app, location suggestions, real payments, linking bank accounts (this needs an RBI Account Aggregator licence), OCR for photos without AI (photos are read only by Claude when AI is on; otherwise you type the details), push notifications when the app is closed (needs a push service with VAPID keys), and guaranteed fraud detection (the safety checker looks for common warning signs only). (Putting it online is only for a demo, above.)
 
 ## Good to know
 

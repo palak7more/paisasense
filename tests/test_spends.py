@@ -43,7 +43,7 @@ def test_new_user_gets_the_starting_categories(client, session):
     for name in STARTING_CATEGORIES:
         assert name in page.text
     user = user_by_email(session)
-    assert len(session.exec(select(Category).where(Category.user_id == user.id)).all()) == 8
+    assert len(session.exec(select(Category).where(Category.user_id == user.id)).all()) == len(STARTING_CATEGORIES)
 
 
 def test_add_own_category(client):

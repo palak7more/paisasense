@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Household report · PaisaSense{% endblock %}
+{% block content %}
+<div class="month-nav">
+  <a href="/family/report?month={{ prev_month }}" aria-label="Previous month">‹</a>
+  <h1>{{ family.name }} · {{ month.strftime("%B %Y") }}</h1>
+  {% if next_month %}<a href="/family/report?month={{ next_month }}" aria-label="Next month">›</a>{% else %}<span></span>{% endif %}
+</div>
+<div class="dash-grid">
+<div class="dash-col">
+  <section class="card navy-card">
+    <p class="label">Family spending</p>
+    <p class="big">{{ total | inr }}</p>
+    <p class="small muted">{{ spend_count }} spend{{ "s" if spend_count != 1 }} marked Family. Personal spends are not included.</p>
+  </section>
+  <section class="card">
+    <h2>Who paid</h2>
+    <table class="table">
+      {% for m, paise in member_totals %}<tr><td>{{ m.name }}</td><td class="num">{{ paise | inr }}</td>
+        <td class="num muted">{% if total %}{{ paise * 100 // total }}%{% endif %}</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="card">
+    <h2>By category</h2>
+    {% if categories %}
+      <table class="table">{% for name, paise in categories %}<tr><td>{{ name }}</td><td class="num">{{ paise | inr }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted">No family spends this month.</p>{% endif %}
+  </section>
+</div>
+<div class="dash-col">
+  <section class="card">
+    <h2>Bills due this month</h2>
+    {% if bills %}
+      <table class="table">
+        {% for v in bills %}<tr><td>{{ v.bill.name }} <span class="small muted">{{ v.bill.due_date.strftime("%d %b") }}</span></td>
+          <td class="num">{{ v.bill.amount_paise | inr }}</td><td class="num">{% if v.all_paid %}<span class="tag paid">Paid</span>{% else %}<span class="tag unpaid">Open</span>{% endif %}</td></tr>{% endfor %}
+      </table>
+    {% else %}<p class="muted">No family bills due this month.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Saved towards family goals</h2>
+    {% if contributions %}
+      <table class="table">{% for c, g in contributions %}<tr><td>{{ g.name }} <span class="small muted">{{ names.get(c.user_id, "Former member") }}</span></td><td class="num">{{ c.amount_paise | inr }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted">No contributions this month.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Settled between members</h2>
+    {% if settled %}
+      <table class="table">{% for s, spend in settled %}<tr><td>{{ names.get(s.user_id, "Former member") }} → {{ names.get(spend.user_id, "Former member") }} <span class="small muted">{{ spend.payee }}</span></td><td class="num">{{ s.share_paise | inr }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="muted">Nothing settled this month.</p>{% endif %}
+  </section>
+  <button type="button" class="button secondary block" data-print>Print or save as PDF</button>
+</div>
+</div>
+{% endblock %}

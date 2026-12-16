@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Settings · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head"><h1>Settings</h1></div>
+{% if saved %}<div class="toast" role="status">{{ icon("check", 20) }} Settings saved.</div>{% endif %}
+
+<form method="post" action="/settings" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+  <section class="card stack" id="plan">
+    <h2>Your monthly plan</h2>
+    <p class="small muted" style="margin:0">Used for Safe-to-Spend. Leave the budget empty to plan from the income you record each month.</p>
+    <label>Monthly budget (₹) <span class="hint">(optional)</span>
+      <input type="text" name="monthly_budget" value="{{ form.monthly_budget }}" inputmode="decimal" placeholder="Use my income"></label>
+    <label>Keep aside for savings each month (₹)
+      <input type="text" name="savings_target" value="{{ form.savings_target }}" inputmode="decimal" placeholder="0"></label>
+    <label>My budget month starts on day
+      <input type="number" name="period_start_day" value="{{ form.period_start_day }}" min="1" max="28" required>
+      <span class="hint">Your salary or stipend day, e.g. 1 or 7.</span></label>
+  </section>
+
+  <section class="card stack">
+    <h2>Notifications</h2>
+    {% for field, label in notify_fields.items() %}
+      <label class="check-row"><input type="checkbox" name="{{ field }}" {% if form[field] %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    <label>Large payment alert from (₹)
+      <input type="text" name="large_payment" value="{{ form.large_payment }}" inputmode="decimal" required></label>
+    <div>
+      <p class="label">Device notifications</p>
+      <p class="small" id="notification-status" style="margin:0.2rem 0">Checking…</p>
+      <button type="button" class="button secondary small-button" id="ask-notifications" hidden>Turn on for this browser</button>
+      <p class="small muted">Shown while PaisaSense is open in a tab. Notifications when the app is closed need a push service, which is not set up yet.</p>
+    </div>
+  </section>
+
+  <section class="card stack">
+    <h2>Talk to PaisaSense</h2>
+    <label>Language for answers
+      <select name="language">{% for value, label in languages.items() %}<option value="{{ value }}" {% if form.language == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label class="check-row"><input type="checkbox" name="ai_enabled" {% if form.ai_enabled %}checked{% endif %} {% if not ai_available %}disabled{% endif %}>
+      Use Claude AI for answers and reading bill photos</label>
+    {% if ai_available %}
+      <p class="small muted" style="margin:0">When on, the figures PaisaSense has worked out for you (totals, categories, payee names, bills, goals) and any bill you upload are sent to Anthropic's Claude to answer your questions. Your password and email are never sent. Amounts are always calculated by PaisaSense, not by the AI. Off by default.</p>
+    {% else %}
+      <p class="small muted" style="margin:0">Not available on this server (no AI key is set). The assistant still answers from your records using built-in rules.</p>
+    {% endif %}
+  </section>
+
+  <button type="submit" class="button">Save settings</button>
+</form>
+</div>
+{% endblock %}

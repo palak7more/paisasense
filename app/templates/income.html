@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Income · PaisaSense{% endblock %}
+{% block content %}
+{% set active = "income" %}{% include "_money_tabs.html" %}
+<div class="month-nav">
+  <a href="/income?month={{ prev_month }}" aria-label="Previous month">‹</a>
+  <h1>{{ month.strftime("%B %Y") }}</h1>
+  {% if next_month %}<a href="/income?month={{ next_month }}" aria-label="Next month">›</a>{% else %}<span></span>{% endif %}
+</div>
+
+<div class="dash-grid">
+<div class="dash-col">
+<section class="card">
+  <p class="label">Income this month</p>
+  <p class="big good-num">{{ total | inr }}</p>
+  {% if by_source %}
+    <ul class="chips">
+      {% for source, paise in by_source.items() %}<li>{{ sources[source] }} · {{ paise | inr }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if incomes %}
+    <ul class="spend-list">
+      {% for i in incomes %}
+        <li><a href="/income/{{ i.id }}/edit">
+          <span class="cat-icon in-icon">{{ icon("arrow-down", 20) }}</span>
+          <div class="grow"><strong>{{ sources.get(i.source, i.source) }}{% if i.payer %} · {{ i.payer }}{% endif %}</strong>
+            <span class="muted small">{{ i.received_on.strftime("%d %b") }}{% if i.note %} · {{ i.note }}{% endif %}</span></div>
+          <span class="amount good-num">+{{ i.amount_paise | inr }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No income recorded this month. Add your salary, stipend or pocket money, so PaisaSense can work out your balance and Safe-to-Spend.</p>
+  {% endif %}
+</section>
+</div>
+<div class="dash-col">
+<section class="card" id="add-income">
+  <h2>Add income</h2>
+  <form method="post" action="/income" class="stack">
+    {% include "_income_fields.html" %}
+    <button type="submit" class="button">Add income</button>
+  </form>
+  <p class="small muted">Expecting the same amount every month? <a href="/bills/new?direction=in">Add it as an income date</a> to see it on your calendar.</p>
+</section>
+</div>
+</div>
+{% endblock %}

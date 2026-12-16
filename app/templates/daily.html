@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Daily spending · PaisaSense{% endblock %}
+{% block content %}
+{% set active = "daily" %}{% include "_money_tabs.html" %}
+<section class="card">
+  <h2>Last 30 days</h2>
+  <div class="stats">
+    <div><p class="label">Average a day</p><p class="stat">{{ average | inr }}</p></div>
+    <div><p class="label">Safe-to-Spend a day</p><p class="stat">{% if sts.status == "no_plan" %}<a href="/settings#plan" class="small">Set a plan</a>{% else %}{{ sts.daily_paise | inr }}{% endif %}</p></div>
+    <div><p class="label">This month's average</p><p class="stat">{{ month_average | inr }}</p></div>
+    <div><p class="label">No-spend days</p><p class="stat">{{ no_spend_days }}</p></div>
+  </div>
+  <div class="day-chart" role="img" aria-label="Spending each day for the last 30 days; list below">
+    {% if limit_height %}<div class="limit-line" style="bottom: {{ limit_height }}%"><span>{{ sts.daily_paise | inr }}/day</span></div>{% endif %}
+    {% for d in days %}
+      <div class="spark-bar {% if not d.paise %}zero{% elif sts.daily_paise and d.paise > sts.daily_paise %}over-day{% endif %}"
+           style="height: {{ [d.paise * 100 // tallest, 3] | max }}%" title="{{ d.day.strftime('%a %d %b') }}: {{ d.paise | inr }}"></div>
+    {% endfor %}
+  </div>
+  <div class="spark-caption muted"><span>{{ days[0].day.strftime("%d %b") }}</span><span>Today</span></div>
+  {% if sts.daily_paise %}<p class="small muted">Taller orange bars are days above your current Safe-to-Spend amount.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Day by day</h2>
+  <ul class="spend-list">
+    {% for d in days | reverse if d.paise %}
+      <li><div class="row">
+        <div class="grow"><strong>{{ "Today" if d.day == today else d.day.strftime("%a %d %b") }}</strong>
+          <span class="muted small">{% for name, paise in d.by_category.items() %}{{ name }} {{ paise | inr }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+        <span class="amount">{{ d.paise | inr }}</span>
+      </div></li>
+    {% else %}
+      <li class="muted">No spends in the last 30 days.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

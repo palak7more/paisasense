@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Recipients · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head"><h1>Who you pay</h1></div>
+<p class="muted small">Last 90 days. PaisaSense remembers the category you choose for each recipient, so their next payment is sorted for you.</p>
+<section class="card">
+  {% if recipients %}
+    <ul class="spend-list">
+      {% for r in recipients %}
+        <li><div class="row">
+          <span class="cat-icon" style="background: {{ category_color(r.category) }}1f; color: {{ category_color(r.category) }}">{{ icon(category_icon(r.category), 20) }}</span>
+          <div class="grow"><strong>{{ r.payee }}</strong>
+            <span class="muted small">{{ r.category }} · {{ r.count }} payment{{ "s" if r.count != 1 }} · last {{ r.last_paid.strftime("%d %b") }}</span></div>
+          <span class="amount">{{ r.total_paise | inr }}</span>
+        </div></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No payments in the last 90 days.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

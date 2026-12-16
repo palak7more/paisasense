@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Document vault · PaisaSense{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Document vault</h1></div>
+<div class="dash-grid">
+<div class="dash-col">
+  <form method="get" action="/documents" class="inline-form card" role="search">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search titles and notes" aria-label="Search documents">
+    <select name="category" aria-label="Category"><option value="">All</option>
+      {% for value, label in categories.items() %}<option value="{{ value }}" {% if category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button type="submit" class="button small-button">Search</button>
+  </form>
+  <section class="card">
+    {% if documents %}
+      <ul class="spend-list">
+        {% for d in documents %}
+          <li><a href="/documents/{{ d.id }}">
+            <span class="cat-icon in-icon">{{ icon("file" if d.content_type == "application/pdf" else "camera", 20) }}</span>
+            <div class="grow"><strong>{{ d.title }}</strong>
+              <span class="muted small">{{ categories.get(d.category, d.category) }} · {{ (d.uploaded_at | ist).strftime("%d %b %Y") }} · {{ (d.size_bytes / 1024) | round | int }} KB{% if d.note %} · {{ d.note }}{% endif %}</span></div>
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% elif q or category %}
+      <p class="muted">No documents match. <a href="/documents">Show all</a></p>
+    {% else %}
+      <p class="muted">Your vault is empty. Keep bills, receipts, payment proofs and insurance papers here.</p>
+    {% endif %}
+  </section>
+</div>
+<div class="dash-col">
+  <section class="card">
+    <h2>Add a document</h2>
+    <form method="post" action="/documents" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>File <span class="hint">(PDF, JPEG, PNG or WebP, up to 5 MB)</span>
+        <input type="file" name="file" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+      <label>Title <span class="hint">(optional)</span><input type="text" name="title" maxlength="100" placeholder="Health insurance policy 2026"></label>
+      <label>Category <select name="category">{% for value, label in categories.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+      <label>Note <span class="hint">(optional)</span><input type="text" name="note" maxlength="200"></label>
+      <button type="submit" class="button">Upload</button>
+    </form>
+    <p class="small muted">{{ icon("lock", 14) }} Private to you. Family members cannot see your documents. Uploading a bill? <a href="/bills/upload">Use bill upload</a> to read its details too.</p>
+  </section>
+</div>
+</div>
+{% endblock %}

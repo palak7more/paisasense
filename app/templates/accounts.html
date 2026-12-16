@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Accounts · PaisaSense{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Accounts &amp; balance</h1></div>
+
+<div class="dash-grid">
+<div class="dash-col">
+<section class="card navy-card">
+  <p class="label">Available balance</p>
+  <p class="big">{{ balance.total_paise | inr }}</p>
+  <p class="small muted">From the records in PaisaSense: opening balances + income − spends ± transfers. Moving money between your own accounts is never counted as spending.</p>
+</section>
+
+<section class="card">
+  <h2>By account</h2>
+  <ul class="spend-list">
+    {% for line in balance.lines %}
+      <li><div class="row">
+        <span class="cat-icon in-icon">{{ icon("wallet", 20) }}</span>
+        <div class="grow"><strong>{{ line.name }}</strong>
+          <span class="muted small">{{ kinds.get(line.kind, "Spends and income with no account chosen") }}</span></div>
+        <span class="amount {% if line.balance_paise < 0 %}negative{% endif %}">{{ line.balance_paise | inr }}</span>
+        {% if line.account %}
+          <form method="post" action="/accounts/{{ line.account.id }}/delete" class="inline" data-confirm="Remove {{ line.account.name }}? Its spends and income stay, without an account. Its transfers are deleted.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="link-button small" aria-label="Remove {{ line.account.name }}">Remove</button>
+          </form>
+        {% endif %}
+      </div></li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if transfers %}
+<section class="card">
+  <h2>Recent transfers</h2>
+  <ul class="spend-list">
+    {% for t in transfers %}
+      <li><div class="row">
+        <span class="cat-icon in-icon">{{ icon("swap", 20) }}</span>
+        <div class="grow"><strong>{{ names.get(t.from_account_id) }} → {{ names.get(t.to_account_id) }}</strong>
+          <span class="muted small">{{ t.moved_on.strftime("%d %b") }}{% if t.note %} · {{ t.note }}{% endif %}</span></div>
+        <span class="amount">{{ t.amount_paise | inr }}</span>
+        <form method="post" action="/transfers/{{ t.id }}/delete" class="inline" data-confirm="Delete this transfer?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="link-button small">Delete</button>
+        </form>
+      </div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+</div>
+
+<div class="dash-col">
+<section class="card">
+  <h2>Add an account</h2>
+  <form method="post" action="/accounts" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Name <input type="text" name="name" value="{{ form.name }}" maxlength="40" placeholder="SBI savings, Cash, Paytm…" required></label>
+    <label>Kind
+      <select name="kind">{% for value, label in kinds.items() %}<option value="{{ value }}" {% if form.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label>Balance today (₹) <span class="hint">(use − for a card you owe on)</span>
+      <input type="text" name="opening" value="{{ form.opening }}" inputmode="decimal" placeholder="0"></label>
+    <button type="submit" class="button">Add account</button>
+  </form>
+  <p class="small muted">PaisaSense never connects to your bank. These are your own records.</p>
+</section>
+
+{% if accounts | length >= 2 %}
+<section class="card">
+  <h2>Move money between accounts</h2>
+  <form method="post" action="/transfers" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>From <select name="from_id" required><option value="">Choose…</option>{% for a in accounts %}<option value="{{ a.id }}" {% if transfer_form.from_id == a.id|string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+    <label>To <select name="to_id" required><option value="">Choose…</option>{% for a in accounts %}<option value="{{ a.id }}" {% if transfer_form.to_id == a.id|string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>
+    <label>Amount (₹) <input type="text" name="amount" value="{{ transfer_form.amount }}" inputmode="decimal" required></label>
+    <label>Date <input type="date" name="moved_on" value="{{ transfer_form.moved_on }}" max="{{ today }}" required></label>
+    <label>Note <span class="hint">(optional)</span><input type="text" name="note" value="{{ transfer_form.note }}" maxlength="200"></label>
+    <button type="submit" class="button secondary">Record transfer</button>
+  </form>
+</section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

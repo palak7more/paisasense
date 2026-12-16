@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Spends · PaisaSense{% endblock %}
 {% block content %}
+{% set active = "spends" %}{% include "_money_tabs.html" %}
 <div class="month-nav">
   <a href="/spends?month={{ prev_month }}" aria-label="Previous month">‹</a>
   <h1>{{ month.strftime("%B %Y") }}</h1>
@@ -15,6 +16,7 @@
   {% if spends %}
     <p class="label">Total</p>
     <p class="big">{{ total | inr }}</p>
+    {% if failed %}<p class="small muted">{{ failed }} failed payment{{ "s" if failed != 1 }} shown below, not counted.</p>{% endif %}
     {% include "_spend_list.html" %}
   {% else %}
     <div class="empty">

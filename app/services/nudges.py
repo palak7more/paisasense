@@ -64,6 +64,29 @@ def bill_nudges(bills: list[BillDue], today: date) -> list[Nudge]:
     return nudges
 
 
+def commitment_nudges(due: list, today: date) -> list[Nudge]:
+    """due: the user's own unpaid bills, EMIs and subscriptions (ledger.DuePayment, kind not family)."""
+    nudges = []
+    for d in due:
+        days = (d.due - today).days
+        amount = format_inr(d.amount_paise)
+        if days < 0:
+            nudges.append(Nudge(1, "bill", f"{d.name} ({amount}) was due on {d.due.strftime('%d %b')}. Pay it soon."))
+        elif days == 0:
+            nudges.append(Nudge(1, "bill", f"{d.name} ({amount}) is due today."))
+        elif days <= BILL_WARNING_DAYS:
+            nudges.append(Nudge(3, "bill", f"{d.name} ({amount}) is due in {days} day{'s' if days != 1 else ''}."))
+    return nudges
+
+
+def safe_to_spend_nudge(sts) -> Nudge | None:
+    """A nudge when today's spending passed the Safe-to-Spend amount."""
+    if sts.status in ("no_plan", "over") or sts.left_today_paise >= 0:
+        return None
+    return Nudge(2, "pace", f"You have spent {format_inr(-sts.left_today_paise)} more than today's "
+                            f"Safe-to-Spend. Tomorrow's amount drops to keep you on plan.")
+
+
 def goal_nudges(goals: list[tuple[str, date, GoalPlan]]) -> list[Nudge]:
     """goals: (name, target date, plan) for each goal."""
     nudges = []

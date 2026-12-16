@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Family goals · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <a href="/family" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1>Family goals</h1><span style="width:40px"></span>
+</div>
+
+{% for v in goals %}
+  {% set g = v.goal %}{% set plan = v.plan %}
+  <section class="card goal">
+    <div class="goal-head">
+      <span class="goal-icon">{{ icon("piggy") }}</span>
+      <div class="grow"><strong>{{ g.name }}</strong><p class="goal-amount">{{ g.target_paise | inr }}</p></div>
+      {% if plan.state == "reached" %}<span class="badge ok">Reached</span>
+      {% elif plan.state == "overdue" %}<span class="badge late">Date passed</span>
+      {% elif plan.behind %}<span class="badge behind">Behind</span>
+      {% else %}<span class="badge ok">On Track</span>{% endif %}
+    </div>
+    <div class="bar"><div class="bar-fill goal-fill" style="width: {{ plan.percent }}%"></div></div>
+    <p class="small muted">{{ v.saved | inr }} saved together · {{ plan.percent }}% · by {{ g.target_date.strftime("%d %b %Y") }}</p>
+    {% if plan.state == "active" %}<p class="small">Together, save {{ plan.per_month_paise | inr }} a month ({{ plan.per_day_paise | inr }} a day) to reach it.</p>{% endif %}
+    {% if v.by_member %}
+      <ul class="shares">
+        {% for uid, paise in v.by_member.items() %}<li><span>{{ "You" if uid == user.id else names.get(uid, "Former member") }}</span><span>{{ paise | inr }}</span></li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% if can_contribute and plan.state != "reached" %}
+      <form method="post" action="/family/goals/{{ g.id }}/contribute" class="inline-form" style="margin-top:0.7rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount to add" required>
+        <input type="text" name="note" maxlength="200" placeholder="Note (optional)" aria-label="Note">
+        <button type="submit" class="button small-button">Add</button>
+      </form>
+    {% endif %}
+    {% if v.history %}
+      <details class="how-light"><summary>History ({{ v.history | length }})</summary>
+        <ul class="shares">
+          {% for c in v.history %}<li><span>{{ c.contributed_on.strftime("%d %b %Y") }} · {{ names.get(c.user_id, "Former member") }}{% if c.note %} · {{ c.note }}{% endif %}</span><span>{{ c.amount_paise | inr }}</span></li>{% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+    {% if g.created_by == user.id or is_admin %}
+      <form method="post" action="/family/goals/{{ g.id }}/delete" data-confirm="Delete {{ g.name }} and its history for everyone?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="link-button small">Delete goal</button>
+      </form>
+    {% endif %}
+  </section>
+{% else %}
+  <section class="card empty"><span class="goal-icon" style="margin:0 auto">{{ icon("piggy") }}</span>
+    <p>No family goals yet. Save together for a trip, a new fridge or an emergency fund.</p></section>
+{% endfor %}
+
+{% if can_add %}
+<section class="card">
+  <h2>New family goal</h2>
+  <form method="post" action="/family/goals" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Goal <input type="text" name="name" value="{{ form.name }}" maxlength="60" placeholder="Goa trip, new fridge…" required></label>
+    <label>Target (₹) <input type="text" name="target" value="{{ form.target }}" inputmode="decimal" required></label>
+    <label>By <input type="date" name="target_date" value="{{ form.target_date }}" min="{{ today }}" required></label>
+    <button type="submit" class="button">Create goal</button>
+  </form>
+</section>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# Tabs across the Money pages. Needs: active ("spends", "income" or "daily"). #}
+<nav class="segmented three" aria-label="Money">
+  <a href="/spends" class="{{ 'on' if active == 'spends' }}">Spends</a>
+  <a href="/income" class="{{ 'on' if active == 'income' }}">Income</a>
+  <a href="/daily" class="{{ 'on' if active == 'daily' }}">Daily</a>
+</nav>

@@ -5,7 +5,7 @@
 <div class="greeting">
   <div>
     <h1>Hi {{ user.name }}! 👋</h1>
-    <p>Here's your financial snapshot</p>
+    <p>Here's your financial snapshot · <a href="/insights">Insights</a></p>
   </div>
   <span class="avatar" aria-hidden="true">{{ user.name[:1] | upper }}</span>
 </div>
@@ -15,12 +15,79 @@
   <a href="/family">Family</a>
 </nav>
 
+{% if just_recorded %}
+  <div class="toast" role="status">{{ icon("check", 20) }}
+    <div><strong>{{ just_recorded.title }}</strong><br><span class="small">{{ just_recorded.body }}</span></div>
+  </div>
+{% endif %}
+
 {% if waiting %}
   <p class="notice">{{ icon("tag", 20) }} <a href="/needs-category">{{ waiting }} spend{{ "s" if waiting != 1 }} need{{ "s" if waiting == 1 }} a category</a></p>
 {% endif %}
 
 <div class="dash-grid">
 <div class="dash-col">
+
+  {# ---------------- Safe-to-Spend ---------------- #}
+  <section class="card navy-card sts" aria-labelledby="sts-head">
+    <div class="hero-row">
+      <p class="label" id="sts-head">Safe to spend today</p>
+      {% if sts.status != "no_plan" %}
+        <span class="status-pill {{ sts.status }}">{{ {"on_track": "On track", "tight": "Tight", "over": "Over plan"}[sts.status] }}</span>
+      {% endif %}
+    </div>
+    {% if sts.status == "no_plan" %}
+      <p class="big">—</p>
+      <p class="small">Tell PaisaSense how much you have for the month, and it will work out a safe amount to spend each day, after bills and savings.</p>
+      <div class="button-row">
+        <a class="button small-button" href="/settings#plan">Set a monthly budget</a>
+        <a class="button secondary small-button on-dark" href="/income">Add income</a>
+      </div>
+    {% else %}
+      <p class="big">{{ [sts.left_today_paise, 0] | max | inr }}</p>
+      <p class="small sts-line">
+        {% if sts.status == "over" %}
+          You are {{ (-sts.remaining_paise) | inr }} over this period's plan.
+        {% else %}
+          {{ sts.daily_paise | inr }} a day for {{ sts.days_left }} day{{ "s" if sts.days_left != 1 }}
+          {% if sts.spent_today_paise %} · {{ sts.spent_today_paise | inr }} spent today{% endif %}
+        {% endif %}
+      </p>
+      <div class="bar on-dark"><div class="bar-fill {{ 'over' if sts.status == 'over' else 'pace' if sts.status == 'tight' else '' }}" style="width: {{ sts.used_percent }}%"></div></div>
+      <div class="sts-grid">
+        <div><p class="label">Remaining</p><p class="stat">{{ sts.remaining_paise | inr }}</p></div>
+        <div><p class="label">Spent so far</p><p class="stat">{{ sts.spent_paise | inr }}</p></div>
+        <div><p class="label">Bills due</p><p class="stat">{{ sts.commitments_paise | inr }}</p></div>
+        <div><p class="label">Savings kept aside</p><p class="stat">{{ sts.savings_reserve_paise | inr }}</p></div>
+      </div>
+      <details class="how">
+        <summary>How is this worked out?</summary>
+        <p class="small">{{ "Monthly budget" if sts.plan_source == "budget" else "Income this period" }} {{ sts.plan_paise | inr }}
+          − savings {{ sts.savings_reserve_paise | inr }} − unpaid bills due by {{ sts.period_end.strftime("%d %b") }} {{ sts.commitments_paise | inr }}
+          − spent since {{ sts.period_start.strftime("%d %b") }} {{ sts.spent_paise | inr }}
+          = <strong>{{ sts.remaining_paise | inr }}</strong>, shared over the days left (rounded down to a rupee).
+          Your bank balance is not used, because money in the bank may already be promised to bills.</p>
+      </details>
+    {% endif %}
+  </section>
+
+  {# ---------------- balance, income, spends ---------------- #}
+  <section class="card">
+    <div class="money-row">
+      <a href="/accounts"><p class="label">Available balance</p>
+        {% if balance.known %}<p class="stat {% if balance.total_paise < 0 %}negative{% endif %}">{{ balance.total_paise | inr }}</p>
+        {% else %}<p class="stat muted">—</p>{% endif %}</a>
+      <a href="/income"><p class="label">Income · {{ month.strftime("%b") }}</p>
+        <p class="stat good-num">{{ month_income | inr }}</p></a>
+      <a href="/spends"><p class="label">Spent · {{ month.strftime("%b") }}</p>
+        <p class="stat">{{ summary.total_paise | inr }}</p></a>
+    </div>
+    {% if not balance.known %}
+      <p class="small muted" style="margin:0.6rem 0 0">Add your <a href="/income">income</a> or <a href="/accounts">accounts</a> to see your balance.</p>
+    {% elif not balance.has_accounts %}
+      <p class="small muted" style="margin:0.6rem 0 0">Balance is income minus spends recorded. <a href="/accounts">Add your accounts</a> for an exact figure.</p>
+    {% endif %}
+  </section>
 
   {# ---------------- this month's spending ---------------- #}
   <section class="card">
@@ -90,6 +157,42 @@
 
 </div>
 <div class="dash-col">
+
+  {# ---------------- upcoming bills ---------------- #}
+  <section class="card">
+    <h2>Coming up <a href="/calendar" class="small">Calendar</a></h2>
+    {% if upcoming %}
+      <ul class="due-list">
+        {% for d in upcoming[:5] %}
+          {% set days = (d.due - today).days %}
+          <li>
+            <span class="due-date {% if days < 0 %}late{% elif days <= 2 %}soon{% endif %}">
+              <strong>{{ d.due.strftime("%d") }}</strong><span>{{ d.due.strftime("%b") }}</span></span>
+            <a href="{{ d.link }}" class="grow"><strong>{{ d.name }}</strong>
+              <span class="muted small">{% if days < 0 %}Overdue{% elif days == 0 %}Today{% elif days == 1 %}Tomorrow{% else %}In {{ days }} days{% endif %}</span></a>
+            <span class="amount">{{ d.amount_paise | inr }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted small">Nothing due in the next 7 days. <a href="/bills">Add your bills and subscriptions</a> so PaisaSense can plan for them.</p>
+    {% endif %}
+  </section>
+
+  {% if goals %}
+    {# ---------------- savings progress ---------------- #}
+    <section class="card">
+      <h2>Savings goals <a href="/goals" class="small">All goals</a></h2>
+      <ul class="bars">
+        {% for g, plan in goals %}
+          <li>
+            <div class="bar-label"><span>{{ g.name }}</span><span>{{ g.saved_paise | inr }} of {{ g.target_paise | inr }}</span></div>
+            <div class="bar"><div class="bar-fill goal-fill {% if plan.behind and plan.state != 'reached' %}pace{% endif %}" style="width: {{ plan.percent }}%"></div></div>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 
   {% if slices %}
     {# ---------------- where your money goes ---------------- #}

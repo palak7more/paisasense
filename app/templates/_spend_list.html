@@ -11,9 +11,10 @@
           <span class="muted small">
             {{ cat }} · {{ s.spent_on.strftime("%d %b") }}
             {% if s.is_family %}<span class="tag">Family</span>{% endif %}
+            {% if s.status == "failed" %}<span class="tag unpaid">Failed</span>{% endif %}
           </span>
         </div>
-        <span class="amount">{{ s.amount_paise | inr }}</span>
+        <span class="amount {% if s.status == 'failed' %}struck{% endif %}">{{ s.amount_paise | inr }}</span>
       </a>
     </li>
   {% endfor %}

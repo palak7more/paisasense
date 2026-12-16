@@ -29,6 +29,12 @@ CATEGORY_STYLE = {
     "bills": ("bills", "#ee7fac"),
     "health": ("health", "#008a17"),
     "recharge": ("recharge", "#6a4ce2"),
+    # Newer starting categories get their own icon but no chart colour: a palette
+    # stays readable for colour-blind people only up to about 8 colours, so on charts
+    # they share the grey "Other" slice (their names are still shown everywhere else).
+    "education": ("book", "#9aa3b2"),
+    "entertainment": ("film", "#9aa3b2"),
+    "household": ("house", "#9aa3b2"),
 }
 OTHER_STYLE = ("tag", "#9aa3b2")
 CHART_ORDER = ["Food", "Grocery", "Fare", "Shopping", "Bills", "Health", "Recharge"]

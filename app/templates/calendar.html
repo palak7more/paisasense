@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Money calendar · PaisaSense{% endblock %}
+{% block content %}
+<div class="month-nav">
+  <a href="/calendar?month={{ prev_month }}" aria-label="Previous month">‹</a>
+  <h1>{{ month.strftime("%B %Y") }}</h1>
+  <a href="/calendar?month={{ next_month }}" aria-label="Next month">›</a>
+</div>
+<ul class="legend inline-legend cal-legend">
+  <li><span class="dot ev-bill"></span>Bill due</li><li><span class="dot ev-in"></span>Money in</li>
+  <li><span class="dot ev-family"></span>Family bill</li><li><span class="dot ev-goal"></span>Goal date</li><li><span class="dot ev-paid"></span>Paid</li>
+</ul>
+<section class="card cal-card">
+  <table class="cal" aria-label="{{ month.strftime('%B %Y') }}">
+    <tr>{% for d in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}<th>{{ d }}</th>{% endfor %}</tr>
+    {% for week in weeks %}
+      <tr>{% for day in week %}
+        <td class="{% if day.month != month.month %}other{% endif %} {% if day == today %}today{% endif %}">
+          <span class="cal-day">{{ day.day }}</span>
+          {% for e in events.get(day, [])[:3] %}<span class="ev ev-{{ e.kind }}" title="{{ e.name }}: {{ e.amount | inr }}">{{ e.name }}</span>{% endfor %}
+          {% if events.get(day, []) | length > 3 %}<span class="small muted">+{{ events[day] | length - 3 }}</span>{% endif %}
+        </td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+</section>
+<section class="card">
+  <h2>This month</h2>
+  {% if agenda %}
+    <ul class="due-list">
+      {% for day, items in agenda if day.month == month.month %}
+        {% for e in items %}
+          <li><span class="due-date"><strong>{{ day.strftime("%d") }}</strong><span>{{ day.strftime("%a") }}</span></span>
+            {% if e.link %}<a href="{{ e.link }}" class="grow">{% else %}<span class="grow">{% endif %}<strong>{{ e.name }}</strong>
+              <span class="small"><span class="dot ev-{{ e.kind }}"></span> {{ {"bill": "Bill due", "in": "Money in", "family": "Family bill", "goal": "Goal date", "paid": "Paid"}[e.kind] }}</span>
+            {% if e.link %}</a>{% else %}</span>{% endif %}
+            <span class="amount">{{ e.amount | inr }}</span></li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">Nothing this month. <a href="/bills/new">Add bills, rent, EMIs</a> or <a href="/bills/new?direction=in">your income date</a>.</p>
+  {% endif %}
+</section>
+{% endblock %}

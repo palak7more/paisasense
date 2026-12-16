@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Check import · PaisaSense{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Check {{ rows | length }} transactions</h1></div>
+{% if truncated %}<div class="alert warn">Only the first 300 rows are shown. Import the rest as a second file.</div>{% endif %}
+<form method="post" action="/import/confirm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="count" value="{{ rows | length }}">
+  {% if accounts %}
+    <section class="card"><label>Which account is this statement for? <span class="hint">(optional)</span>
+      <select name="account_id"><option value="">Not recorded</option>{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select></label></section>
+  {% endif %}
+  <section class="card table-wrap">
+    <table class="table">
+      <tr><th>Save</th><th>Date</th><th>Who</th><th class="num">Amount</th><th>As</th><th>Category</th></tr>
+      {% for v in rows %}{% set r = v.row %}{% set i = loop.index0 %}
+        <tr class="{% if v.duplicate %}muted{% endif %}">
+          <td><input type="checkbox" name="include_{{ i }}" {% if v.include %}checked{% endif %} aria-label="Save row {{ i + 1 }}"></td>
+          <td>{{ r.day.strftime("%d %b") }}<input type="hidden" name="day_{{ i }}" value="{{ r.day.isoformat() }}"></td>
+          <td><input type="text" name="payee_{{ i }}" value="{{ r.payee }}" maxlength="100" aria-label="Who" class="cell-input" title="{{ r.description }}">
+            {% if v.duplicate %}<span class="small warn-text">Looks already recorded</span>{% endif %}</td>
+          <td class="num {{ 'good-num' if r.direction == 'in' }}">{{ "+" if r.direction == "in" }}{{ r.amount_paise | inr }}
+            <input type="hidden" name="amount_{{ i }}" value="{{ r.amount_paise // 100 }}.{{ '%02d' % (r.amount_paise % 100) }}"></td>
+          <td><select name="kind_{{ i }}" aria-label="Save as">
+            {% for value, label in kinds.items() if (r.direction == "out" and value in ["spend", "failed", "skip"]) or (r.direction == "in" and value in ["income", "refund", "skip"]) %}
+              <option value="{{ value }}" {% if v.kind == value %}selected{% endif %}>{{ label }}{% if value == "skip" and r.kind == "transfer" %} (own transfer){% endif %}</option>{% endfor %}</select></td>
+          <td>{% if r.direction == "out" %}<select name="category_{{ i }}" aria-label="Category"><option value="">Needs a category</option>
+            {% for c in categories %}<option value="{{ c.id }}" {% if v.category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  </section>
+  <button type="submit" class="button block" style="margin-top:1rem">Save ticked transactions</button>
+</form>
+{% endblock %}

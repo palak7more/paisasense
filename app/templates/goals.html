@@ -39,7 +39,14 @@
         (about {{ plan.per_month_paise | inr }} a month) to reach it by {{ goal.target_date.strftime("%d %b %Y") }}.</p>
       {% if plan.behind %}<p class="small warn-text">You are a little behind. The daily amount has gone up to catch up.</p>{% endif %}
     {% endif %}
-    <p class="small"><a href="/goals/{{ goal.id }}/edit">Edit goal</a></p>
+    {% if plan.state != "reached" %}
+      <form method="post" action="/goals/{{ goal.id }}/deposit" class="inline-form" style="margin-top:0.6rem">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="amount" inputmode="decimal" placeholder="Amount" aria-label="Amount for {{ goal.name }}" required>
+        <button type="submit" name="action" value="add" class="button small-button">Add money</button>
+      </form>
+    {% endif %}
+    <p class="small"><a href="/goals/{{ goal.id }}/edit">Edit goal &amp; history</a> · <a href="/family/goals">Family goals</a></p>
   </section>
 {% else %}
   <section class="card empty">

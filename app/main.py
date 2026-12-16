@@ -18,7 +18,10 @@ from app import auth
 from app.auth import SESSION_DAYS, LoginRequired
 from app.config import DEMO_MODE, ON_VERCEL, SECRET_KEY, SESSION_COOKIE_SECURE
 from app.database import run_migrations
-from app.routes import budgets, categories, dashboard, family, goals, sms, spends
+from app.routes import (
+    assistant, bills, budgets, categories, dashboard, documents, family, goals, importer, insights, money, safety,
+    settings, sms, spends,
+)
 from app.templating import render
 
 
@@ -68,6 +71,14 @@ app.include_router(budgets.router)
 app.include_router(goals.router)
 app.include_router(sms.router)
 app.include_router(family.router)
+app.include_router(money.router)
+app.include_router(settings.router)
+app.include_router(insights.router)
+app.include_router(assistant.router)
+app.include_router(bills.router)
+app.include_router(safety.router)
+app.include_router(documents.router)
+app.include_router(importer.router)
 
 
 @app.exception_handler(LoginRequired)
@@ -83,7 +94,7 @@ ERROR_TITLES = {
     403: "Not allowed",
     404: "Not found",
     405: "Not found",
-    413: "Too long",
+    413: "Too big",
     429: "Slow down",
 }
 

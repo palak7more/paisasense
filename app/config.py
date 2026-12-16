@@ -45,3 +45,12 @@ DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
 # All dates and month boundaries in the app use Indian time.
 TIME_ZONE = "Asia/Kolkata"
+
+# Claude (optional). Without a key every feature still works using built-in rules.
+# With a key, data is only ever sent for users who turn on the AI switch in Settings.
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+AI_AVAILABLE = bool(ANTHROPIC_API_KEY)
+AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")
+
+# Uploaded documents: the biggest file accepted, in bytes.
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(5 * 1024 * 1024)))

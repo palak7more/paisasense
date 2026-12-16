@@ -8,25 +8,49 @@
   <title>{% block title %}PaisaSense{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
   <script src="{{ url_for('static', path='js/confirm.js') }}" defer></script>
+  {% if user %}<script src="{{ url_for('static', path='js/app.js') }}" defer></script>{% endif %}
+  {% block head %}{% endblock %}
 </head>
 <body>
   {% set path = request.url.path %}
   {% if user %}
     <header class="topbar">
       <a class="brand" href="/"><span class="brand-mark">{{ icon("wallet", 18) }}</span> PaisaSense</a>
-      <details class="more">
-        <summary aria-label="More">{{ icon("menu") }}</summary>
-        <nav class="more-menu">
-          <a href="/budgets">{{ icon("target", 20) }} Budgets</a>
-          <a href="/categories">{{ icon("tag", 20) }} Categories</a>
-          <a href="/needs-category">{{ icon("list", 20) }} Needs a category</a>
-          <a href="/sms">{{ icon("message", 20) }} SMS reader</a>
-          <form method="post" action="/logout">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit">{{ icon("logout", 20) }} Log out</button>
-          </form>
-        </nav>
-      </details>
+      <div class="top-actions">
+        <a href="/assistant" class="top-button" aria-label="Talk to PaisaSense" title="Talk to PaisaSense">{{ icon("sparkle") }}</a>
+        <a href="/notifications" class="top-button" aria-label="Notifications" title="Notifications">
+          {{ icon("bell") }}<span class="count" id="unread-count" hidden></span>
+        </a>
+        <details class="more">
+          <summary aria-label="More">{{ icon("menu") }}</summary>
+          <nav class="more-menu">
+            <p class="menu-head">Money</p>
+            <a href="/income">{{ icon("arrow-down", 20) }} Income</a>
+            <a href="/accounts">{{ icon("wallet", 20) }} Accounts &amp; balance</a>
+            <a href="/bills">{{ icon("calendar", 20) }} Bills &amp; subscriptions</a>
+            <a href="/calendar">{{ icon("calendar", 20) }} Money calendar</a>
+            <a href="/budgets">{{ icon("target", 20) }} Budgets &amp; limits</a>
+            <p class="menu-head">Understand</p>
+            <a href="/insights">{{ icon("trend", 20) }} Insights &amp; forecast</a>
+            <a href="/daily">{{ icon("list", 20) }} Daily spending</a>
+            <a href="/recipients">{{ icon("users", 20) }} Recipients</a>
+            <a href="/assistant">{{ icon("sparkle", 20) }} Talk to PaisaSense</a>
+            <p class="menu-head">Records</p>
+            <a href="/documents">{{ icon("file", 20) }} Document vault</a>
+            <a href="/import">{{ icon("upload", 20) }} Import statement</a>
+            <a href="/needs-category">{{ icon("tag", 20) }} Needs a category</a>
+            <a href="/categories">{{ icon("tag", 20) }} Categories</a>
+            <a href="/sms">{{ icon("message", 20) }} SMS reader</a>
+            <p class="menu-head">You</p>
+            <a href="/settings">{{ icon("settings", 20) }} Settings</a>
+            <a href="/safety">{{ icon("shield", 20) }} Money safety</a>
+            <form method="post" action="/logout">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit">{{ icon("logout", 20) }} Log out</button>
+            </form>
+          </nav>
+        </details>
+      </div>
     </header>
   {% endif %}
 
@@ -42,7 +66,7 @@
   {% if user %}
     <nav class="tabbar" aria-label="Main">
       <a href="/" class="{% if path == '/' %}on{% endif %}">{{ icon("home") }}<span>Home</span></a>
-      <a href="/spends" class="{% if path.startswith('/spends') and path != '/spends/new' %}on{% endif %}">{{ icon("list") }}<span>Spends</span></a>
+      <a href="/spends" class="{% if (path.startswith('/spends') and path != '/spends/new') or path.startswith('/income') or path == '/daily' %}on{% endif %}">{{ icon("list") }}<span>Money</span></a>
       <a href="/spends/new" class="{% if path == '/spends/new' %}on{% endif %}" aria-label="Add spend"><span class="plus">{{ icon("plus", 24) }}</span><span>Add</span></a>
       <a href="/goals" class="{% if path.startswith('/goals') %}on{% endif %}">{{ icon("target") }}<span>Goals</span></a>
       <a href="/family" class="{% if path.startswith('/family') %}on{% endif %}">{{ icon("users") }}<span>Family</span></a>

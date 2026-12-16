@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Settle up · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <a href="/family" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1>Settle up</h1><span style="width:40px"></span>
+</div>
+
+<section class="card">
+  <h2>Who owes whom</h2>
+  {% if balances %}
+    <ul class="shares">
+      {% for debtor, creditor, paise in balances %}
+        <li><span>{{ "You" if debtor.id == user.id else debtor.name }} → {{ "you" if creditor.id == user.id else creditor.name }}</span><strong>{{ paise | inr }}</strong></li>
+      {% endfor %}
+    </ul>
+    <p class="small muted">After netting both ways. To pay back, use UPI or cash as usual, then mark the shares below.</p>
+  {% else %}
+    <p class="muted">Everyone is square. When you add a Family spend, you can split it with others.</p>
+  {% endif %}
+</section>
+
+{% if debts %}
+<section class="card">
+  <h2>Your open shares</h2>
+  <ul class="spend-list">
+    {% for d in debts %}
+      <li><div class="row">
+        <div class="grow">
+          <strong>{{ d.spend.payee }} · {{ d.spend.spent_on.strftime("%d %b") }}</strong>
+          <span class="muted small">{% if d.debtor.id == user.id %}You owe {{ d.payer.name }}{% else %}{{ d.debtor.name }} owes you{% endif %}</span>
+        </div>
+        <span class="amount">{{ d.split.share_paise | inr }}</span>
+        <form method="post" action="/family/settle/{{ d.split.id }}" class="inline"
+              data-confirm="{% if d.debtor.id == user.id %}Mark as paid back to {{ d.payer.name }}?{% else %}Mark as received from {{ d.debtor.name }}?{% endif %}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="button small-button">{{ "I paid back" if d.debtor.id == user.id else "Received" }}</button>
+        </form>
+      </div></li>
+    {% endfor %}
+  </ul>
+  <p class="small muted">Settling records a spend for the person paying back and an income for the person paid, so both balances stay right.</p>
+</section>
+{% endif %}
+</div>
+{% endblock %}

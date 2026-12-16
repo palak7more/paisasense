@@ -1,10 +1,12 @@
 """Checks for the "Rules that must never be broken", across the whole app."""
 
 import ast
+import re
 import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 from sqlmodel import select
 
@@ -22,7 +24,7 @@ def test_every_form_post_needs_a_csrf_token(client):
     posts = [path for path, methods in app.openapi()["paths"].items() if "post" in methods]
     assert len(posts) > 10  # make sure we are really checking them all
     for path in posts:
-        url = path.replace("{spend_id}", "1").replace("{goal_id}", "1").replace("{bill_id}", "1")
+        url = re.sub(r"\{[a-z_]+\}", "1", path)   # every {id} in the path
         response = client.post(url, data={"amount": "1"})
         if path == "/api/sms":
             assert response.status_code == 401   # the API uses a token, not cookies
@@ -32,10 +34,13 @@ def test_every_form_post_needs_a_csrf_token(client):
 
 def test_money_columns_are_whole_numbers():
     from app import models
-    for table in (models.Spend, models.Budget, models.Goal, models.Bill, models.BillShare):
+    for table in (models.Spend, models.Budget, models.Goal, models.Bill, models.BillShare, models.Income,
+                  models.Account, models.Transfer, models.Commitment, models.UserSettings, models.GoalDeposit,
+                  models.FamilyGoal, models.FamilyGoalContribution, models.SpendSplit):
         for name, field in table.model_fields.items():
             if name.endswith("_paise"):
-                assert field.annotation is int, f"{table.__name__}.{name} must be int"
+                # A money column may be optional (None = not set), but never a float.
+                assert field.annotation in (int, Optional[int]), f"{table.__name__}.{name} must be int"
 
 
 def test_spends_are_personal_by_default(client, session):

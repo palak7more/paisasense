@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Talk to PaisaSense · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <h1>Talk to PaisaSense</h1>
+  {% if messages %}
+  <form method="post" action="/assistant/clear">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="link-button">Clear chat</button>
+  </form>
+  {% endif %}
+</div>
+<p class="small muted">Answers come from your own records. Amounts are worked out by PaisaSense{% if ai_on %}; Claude AI writes the reply (you turned this on in <a href="/settings">Settings</a>){% else %} with built-in rules{% endif %}. Not financial advice.</p>
+
+<div class="chat" id="chat" aria-live="polite">
+  {% for m in messages %}
+    <div class="bubble {{ m.role }}" {% if loop.last %}id="latest"{% endif %} {% if loop.last and m.role == "assistant" %}data-speak{% endif %}>{{ m.text }}</div>
+  {% else %}
+    <div class="bubble assistant">Ask me about your balance, safe daily spend, bills, goals or spending. You can also say "Spent 250 on Swiggy" to add a spend.</div>
+  {% endfor %}
+</div>
+
+{% if confirm %}
+<section class="card stack confirm-card">
+  <p class="label" style="margin:0">Add this spend?</p>
+  <p style="margin:0"><strong>{{ confirm.amount }}</strong> to <strong>{{ confirm.payee }}</strong>{% if confirm.category %} · {{ confirm.category }}{% endif %} · today</p>
+  <div class="row-actions">
+    {% if confirm.category in category_ids %}
+    <form method="post" action="/spends/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="amount" value="{{ confirm.amount_input }}">
+      <input type="hidden" name="payee" value="{{ confirm.payee }}">
+      <input type="hidden" name="category_id" value="{{ category_ids[confirm.category] }}">
+      <input type="hidden" name="spent_on" value="{{ today }}">
+      <input type="hidden" name="kind" value="personal">
+      <input type="hidden" name="status" value="completed">
+      <button type="submit" class="button">{{ icon("check", 18) }} Save</button>
+    </form>
+    <a class="button secondary" href="{{ confirm.edit_link }}">Edit details</a>
+    {% else %}
+    <a class="button" href="{{ confirm.edit_link }}">Choose a category and save</a>
+    {% endif %}
+    <a class="link-button" href="/assistant">Cancel</a>
+  </div>
+</section>
+{% endif %}
+
+<div class="suggestions">
+  {% for s in suggestions %}
+    <form method="post" action="/assistant">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="question" value="{{ s }}">
+      <button type="submit" class="suggestion">{{ s }}</button>
+    </form>
+  {% endfor %}
+</div>
+
+<form method="post" action="/assistant" class="ask-form" id="ask-form" data-speech-lang="{{ speech_lang }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label class="sr-only" for="question">Your question</label>
+  <input type="text" id="question" name="question" maxlength="500" autocomplete="off" placeholder="Ask, or tap the mic" required>
+  <button type="button" class="top-button" id="mic" hidden aria-label="Speak your question" title="Speak">{{ icon("mic") }}</button>
+  <button type="submit" class="top-button primary" aria-label="Send">{{ icon("send") }}</button>
+</form>
+<p class="small muted" id="voice-status" role="status"></p>
+<label class="check-row small" id="speak-row" hidden><input type="checkbox" id="speak-replies"> Read replies aloud</label>
+</div>
+<script src="/static/js/assistant.js" defer></script>
+{% endblock %}

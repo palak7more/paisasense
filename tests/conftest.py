@@ -24,12 +24,13 @@ from app import models  # noqa: F401  (registers the tables)
 from app.config import normalise_database_url
 from app.database import get_session
 from app.main import app
-from app.rate_limit import join_limiter, login_email_limiter, login_ip_limiter, sms_limiter
+from app.rate_limit import assistant_limiter, join_limiter, login_email_limiter, login_ip_limiter, sms_limiter
 
 
 @pytest.fixture(autouse=True)
 def fresh_rate_limits():
     sms_limiter.reset()
+    assistant_limiter.reset()
     join_limiter.reset()
     login_email_limiter.reset()
     login_ip_limiter.reset()

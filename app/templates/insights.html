@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Insights · PaisaSense{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Insights &amp; forecast</h1></div>
+
+<div class="dash-grid">
+<div class="dash-col">
+
+  {# ---------------- forecast ---------------- #}
+  <section class="card">
+    <h2>This month, if you keep going <span class="estimate">Estimate</span></h2>
+    {% if forecast.history_days == 0 and not forecast.spent_so_far_paise %}
+      <p class="muted">Add a few spends first. The forecast uses your own past spending.</p>
+    {% else %}
+      <p class="big">{{ forecast.predicted_total_paise | inr }}</p>
+      <p class="small muted">Predicted spending {{ forecast.period_start.strftime("%d %b") }} – {{ forecast.period_end.strftime("%d %b") }}.
+        Not a recorded amount.</p>
+      <table class="table">
+        <tr><td>Spent so far <span class="small muted">(recorded)</span></td><td class="num">{{ forecast.spent_so_far_paise | inr }}</td></tr>
+        <tr><td>Everyday spending at your usual {{ forecast.daily_pace_paise | inr }}/day</td>
+            <td class="num">{{ (forecast.predicted_total_paise - forecast.spent_so_far_paise - forecast.upcoming_bills_paise) | inr }}</td></tr>
+        <tr><td>Bills and EMIs still due</td><td class="num">{{ forecast.upcoming_bills_paise | inr }}</td></tr>
+        {% if forecast.estimated_savings_paise is not none %}
+          <tr><td>Income left after that</td><td class="num {% if forecast.estimated_savings_paise < 0 %}negative{% else %}good-num{% endif %}">{{ forecast.estimated_savings_paise | inr }}</td></tr>
+        {% endif %}
+      </table>
+      {% if forecast.shortfall_paise %}
+        <p class="alert warn small" style="margin-top:0.8rem">At this pace you may go {{ forecast.shortfall_paise | inr }} past your plan (after savings). Keeping to your Safe-to-Spend of {{ sts.daily_paise | inr }} a day avoids it.</p>
+      {% elif forecast.plan_paise %}
+        <p class="small good">On course to stay within your plan.</p>
+      {% endif %}
+      {% if forecast.rough %}<p class="small muted">Rough estimate: less than 2 weeks of history so far.</p>{% endif %}
+    {% endif %}
+  </section>
+
+  {# ---------------- income vs expenses ---------------- #}
+  <section class="card">
+    <h2>Income vs spending</h2>
+    <ul class="legend inline-legend" aria-hidden="true">
+      <li><span class="dot" style="background:#00b894"></span>Income</li>
+      <li><span class="dot" style="background:#257de0"></span>Spending</li>
+    </ul>
+    <div class="pair-chart" role="img" aria-label="Income and spending for the last six months; numbers in the table below">
+      {% for m in series %}
+        <div class="pair">
+          <div class="pair-bars">
+            <div class="pbar income" style="height: {{ [m.income_paise * 100 // tallest, 1] | max }}%" title="{{ m.month.strftime('%b') }} income: {{ m.income_paise | inr }}"></div>
+            <div class="pbar spend" style="height: {{ [m.spend_paise * 100 // tallest, 1] | max }}%" title="{{ m.month.strftime('%b') }} spending: {{ m.spend_paise | inr }}"></div>
+          </div>
+          <span class="small muted">{{ m.month.strftime("%b") }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <table class="table">
+      <tr><th>Month</th><th class="num">Income</th><th class="num">Spent</th><th class="num">Saved</th><th class="num">Family</th></tr>
+      {% for m in series | reverse %}
+        <tr><td>{{ m.month.strftime("%b %Y") }}</td><td class="num">{{ m.income_paise | inr }}</td><td class="num">{{ m.spend_paise | inr }}</td>
+          <td class="num {% if m.saved_paise < 0 %}negative{% endif %}">{{ m.saved_paise | inr }}</td><td class="num">{{ m.family_paise | inr }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+
+<div class="dash-col">
+  {# ---------------- month vs month ---------------- #}
+  <section class="card">
+    <h2>This month vs last month</h2>
+    <p class="small muted">Up to day {{ today.day }} of each month, so it is a fair comparison.</p>
+    {% if comparison %}
+      <table class="table">
+        <tr><th>Category</th><th class="num">Last</th><th class="num">This</th><th class="num">Change</th></tr>
+        {% for r in comparison %}
+          <tr><td>{{ r.name }}</td><td class="num">{{ r.last_paise | inr }}</td><td class="num">{{ r.this_paise | inr }}</td>
+            <td class="num {% if r.change_paise > 0 %}negative{% elif r.change_paise < 0 %}good-num{% endif %}">
+              {% if r.change_paise > 0 %}↑ {{ r.change_paise | inr }}{% elif r.change_paise < 0 %}↓ {{ (-r.change_paise) | inr }}{% else %}–{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p class="muted">No spending to compare yet.</p>
+    {% endif %}
+  </section>
+
+  {# ---------------- financial health ---------------- #}
+  <section class="card">
+    <h2>Financial health <span class="small muted">{{ health.score }}/100</span></h2>
+    <ul class="bars">
+      {% for i in health.indicators %}
+        <li>
+          <div class="bar-label"><span>{{ i.name }}</span><span class="small">{{ i.value }}</span></div>
+          <div class="bar"><div class="bar-fill goal-fill" style="width: {{ i.points * 100 // i.max_points }}%"></div></div>
+          <p class="bar-note">{{ i.advice }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if health.avg_monthly_spend_paise %}
+      <p class="small">Emergency fund target: <strong>{{ health.emergency_target_paise | inr }}</strong> (6 months of your average spending of {{ health.avg_monthly_spend_paise | inr }}).
+        {% if health.emergency_saved_paise < health.emergency_target_paise %}<a href="/goals?preset=emergency">Start an emergency fund goal</a>{% endif %}</p>
+    {% endif %}
+    <p class="small muted">A simple guide from your own records, not financial advice.</p>
+  </section>
+
+  {# ---------------- regular payments ---------------- #}
+  {% if recurring %}
+    <section class="card">
+      <h2>Looks like regular payments</h2>
+      <ul class="spend-list">
+        {% for r in recurring %}
+          <li><div class="row">
+            <span class="cat-icon in-icon">{{ icon("calendar", 20) }}</span>
+            <div class="grow"><strong>{{ r.payee }}</strong><span class="muted small">About {{ r.typical_paise | inr }} in {{ r.months }} months</span></div>
+            <a class="button secondary small-button" href="/bills/new?name={{ r.payee | urlencode }}&amount={{ r.typical_paise // 100 }}">Add to bills</a>
+          </div></li>
+        {% endfor %}
+      </ul>
+      <p class="small muted">Not expecting one of these? Check your bank statement: an unexpected repeat payment can be a subscription you forgot.</p>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <h2>More</h2>
+    <p class="small"><a href="/daily">Daily spending</a> · <a href="/recipients">Who you pay most</a> · <a href="/calendar">Money calendar</a> · <a href="/family/report">Family report</a></p>
+  </section>
+</div>
+</div>
+{% endblock %}

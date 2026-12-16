@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Import statement · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head"><h1>Import a statement</h1></div>
+{% if saved is defined %}
+  <div class="toast" role="status">{{ icon("check", 20) }} Saved {{ saved }} transaction{{ "s" if saved != 1 }}. <a href="/spends">See spends</a> · <a href="/needs-category">Sort uncategorised</a></div>
+{% endif %}
+<section class="card">
+  <form method="post" action="/import" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Bank or UPI statement (CSV, up to 1 MB)
+      <input type="file" name="file" accept=".csv,text/csv" required></label>
+    <button type="submit" class="button">Read statement</button>
+  </form>
+</section>
+<section class="card">
+  <h2>How it works</h2>
+  <ul class="small">
+    <li>Download your statement as CSV from your bank's net banking or app (most Indian banks offer it). UPI payments appear in it too.</li>
+    <li>PaisaSense shows every row first. Rows that look already recorded, and transfers between your own accounts, are left unticked.</li>
+    <li>Nothing is saved until you press Save. The file itself is not kept.</li>
+    <li>PaisaSense never logs in to your bank or UPI app, and cannot see your payments by itself.</li>
+  </ul>
+</section>
+</div>
+{% endblock %}

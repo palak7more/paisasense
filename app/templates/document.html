@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ doc.title }} · PaisaSense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a href="/documents" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1 class="ellipsis">{{ doc.title }}</h1>
+  <a href="/documents/{{ doc.id }}/file?download=1" class="icon-link" aria-label="Download">{{ icon("arrow-down") }}</a>
+</div>
+<div class="dash-grid">
+<div class="dash-col">
+  <section class="card preview">
+    {% if doc.content_type == "application/pdf" %}
+      <iframe src="/documents/{{ doc.id }}/file" title="{{ doc.title }}" class="pdf-frame"></iframe>
+      <p class="small"><a href="/documents/{{ doc.id }}/file" target="_blank" rel="noopener">Open the PDF in a new tab</a></p>
+    {% else %}
+      <img src="/documents/{{ doc.id }}/file" alt="{{ doc.title }}" class="doc-image">
+    {% endif %}
+  </section>
+</div>
+<div class="dash-col">
+  <section class="card">
+    <h2>Details</h2>
+    <form method="post" action="/documents/{{ doc.id }}/edit" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Title <input type="text" name="title" value="{{ doc.title }}" maxlength="100" required></label>
+      <label>Category <select name="category">{% for value, label in categories.items() %}<option value="{{ value }}" {% if doc.category == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>Note <input type="text" name="note" value="{{ doc.note }}" maxlength="200"></label>
+      <button type="submit" class="button secondary">Save</button>
+    </form>
+    <p class="small muted">{{ doc.original_name }} · {{ (doc.size_bytes / 1024) | round | int }} KB · uploaded {{ (doc.uploaded_at | ist).strftime("%d %b %Y, %I:%M %p") }}</p>
+    {% for c in linked %}<p class="small">Linked to bill: <a href="/bills/{{ c.id }}/edit">{{ c.name }}</a></p>{% endfor %}
+  </section>
+  <form method="post" action="/documents/{{ doc.id }}/delete" class="delete-form" data-confirm="Delete this document for good?">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="button danger">Delete document</button>
+  </form>
+</div>
+</div>
+{% endblock %}

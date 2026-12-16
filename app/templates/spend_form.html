@@ -6,15 +6,22 @@
 <div class="page-head">
   <a href="{{ '/spends' if spend else '/' }}" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
   <h1>{{ "Edit Spend" if spend else "Add Spend" }}</h1>
-  <span style="width: 40px"></span>
+  {% if not spend %}<a href="/income" class="icon-link" aria-label="Add income instead" title="Add income instead">{{ icon("arrow-down") }}</a>{% else %}<span style="width: 40px"></span>{% endif %}
 </div>
+
+{% if duplicate %}
+  <div class="alert warn" role="alert">
+    <strong>This looks like a repeat.</strong> {{ duplicate.amount_paise | inr }} to {{ duplicate.payee }} was already
+    recorded on {{ duplicate.spent_on.strftime("%d %b") }}. If you really paid twice, tick the box below and save again.
+  </div>
+{% endif %}
 
 <form method="post" action="{{ '/spends/%d/edit' % spend.id if spend else '/spends/new' }}" class="stack">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
   <label class="amount-box" aria-label="Amount in rupees">
     <span>₹</span>
-    <input type="text" name="amount" value="{{ form.amount }}" inputmode="decimal" placeholder="0" required autofocus>
+    <input type="text" name="amount" value="{{ form.amount }}" inputmode="decimal" placeholder="0" required {% if not spend %}autofocus{% endif %}>
   </label>
 
   <fieldset class="tiles">
@@ -35,8 +42,21 @@
     <label>Date
       <input type="date" name="spent_on" value="{{ form.spent_on }}" max="{{ today }}" required>
     </label>
+    {% if accounts %}
+      <label>Paid from <span class="hint">(optional)</span>
+        <select name="account_id">
+          <option value="">Not recorded</option>
+          {% for a in accounts %}<option value="{{ a.id }}" {% if form.account_id == a.id|string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+        </select>
+      </label>
+    {% endif %}
     <label>Note <span class="hint">(optional)</span>
       <input type="text" name="note" value="{{ form.note }}" maxlength="200">
+    </label>
+    <label>Status
+      <select name="status">
+        {% for value, label in statuses.items() %}<option value="{{ value }}" {% if form.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
     </label>
   </section>
 
@@ -48,10 +68,38 @@
     </div>
   </fieldset>
 
+  {% if members %}
+    <fieldset class="choice card">
+      <legend>Split a Family spend <span class="hint">(optional, equal shares)</span></legend>
+      <p class="small muted" style="margin:0">You paid. Tick who shares the cost: they will owe you their part, shown on Family › Settle up.</p>
+      {% for m in members %}
+        <label><input type="checkbox" name="split_with" value="{{ m.id }}" {% if m.id|string in form.split_with %}checked{% endif %}> {{ m.name }}</label>
+      {% endfor %}
+      {% for s in splits %}
+        <p class="small {{ 'good' if s.settled else 'muted' }}" style="margin:0">{{ s.share_paise | inr }} {{ "paid back" if s.settled else "still owed" }}</p>
+      {% endfor %}
+    </fieldset>
+  {% endif %}
+
+  {% if duplicate %}
+    <label class="check-row"><input type="checkbox" name="confirm_duplicate" value="yes"> Yes, I paid this twice. Save it anyway.</label>
+  {% endif %}
+
   <button type="submit" class="button">{{ "Save changes" if spend else "Add Expense" }}</button>
 </form>
 
 {% if spend %}
+  {% if spend.status == "completed" %}
+    <section class="card" style="margin-top:1rem">
+      <h2>Got money back?</h2>
+      <form method="post" action="/spends/{{ spend.id }}/refund" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="amount" inputmode="decimal" placeholder="Refund amount" aria-label="Refund amount" required>
+        <button type="submit" class="button secondary small-button">Record refund</button>
+      </form>
+      <p class="small muted">A refund is recorded as income, so your balance and Safe-to-Spend go back up.</p>
+    </section>
+  {% endif %}
   <form method="post" action="/spends/{{ spend.id }}/delete" class="delete-form"
         data-confirm="Delete this spend? This cannot be undone.">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

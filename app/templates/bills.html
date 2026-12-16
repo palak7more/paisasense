@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Bills &amp; subscriptions · PaisaSense{% endblock %}
+{% macro row(c) %}
+  {% set days = (c.next_due - today).days %}
+  <li>
+    <span class="due-date {% if c.direction == 'out' and days < 0 %}late{% elif c.direction == 'out' and days <= c.remind_days_before %}soon{% endif %}">
+      <strong>{{ c.next_due.strftime("%d") }}</strong><span>{{ c.next_due.strftime("%b") }}</span></span>
+    <a href="/bills/{{ c.id }}/edit" class="grow"><strong>{{ c.name }}</strong>
+      <span class="muted small">{{ kinds.get(c.kind, c.kind) }} · {{ frequencies[c.frequency] }}{% if c.direction == "out" and days < 0 %} · <span class="negative">overdue</span>{% endif %}</span></a>
+    <span class="amount">{{ c.amount_paise | inr }}</span>
+    <form method="post" action="/bills/{{ c.id }}/pay" class="inline"
+          data-confirm="{{ 'Record ' ~ (c.amount_paise | inr) ~ (' received' if c.direction == 'in' else ' paid') ~ ' today?' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button small-button">{{ "Received" if c.direction == "in" else "Paid" }}</button>
+    </form>
+  </li>
+{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <h1>Bills &amp; subscriptions</h1>
+  <a href="/bills/new" class="icon-link" aria-label="Add a bill">{{ icon("plus") }}</a>
+</div>
+
+<div class="dash-grid">
+<div class="dash-col">
+  <section class="card">
+    <div class="money-row two">
+      <div><p class="label">Regular bills a month</p><p class="stat">{{ monthly_total | inr }}</p></div>
+      <div><p class="label">Due in next 30 days</p><p class="stat">{{ due_soon | inr }}</p></div>
+    </div>
+    <div class="button-row">
+      <a class="button small-button" href="/bills/upload">{{ icon("camera", 18) }} Upload a bill</a>
+      <a class="button secondary small-button" href="/bills/new">Add by hand</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Money going out</h2>
+    {% if out %}<ul class="due-list">{% for c in out %}{{ row(c) }}{% endfor %}</ul>
+    {% else %}<p class="muted">No bills yet. Add electricity, rent, EMIs, mobile recharge, OTT and gym subscriptions, insurance or credit card bills, and PaisaSense will remind you and keep them out of your Safe-to-Spend.</p>{% endif %}
+  </section>
+</div>
+<div class="dash-col">
+  <section class="card">
+    <h2>Money coming in <a class="small" href="/bills/new?direction=in">Add</a></h2>
+    {% if money_in %}<ul class="due-list">{% for c in money_in %}{{ row(c) }}{% endfor %}</ul>
+    {% else %}<p class="muted small">Add your salary, stipend or pocket money date to see it on the calendar.</p>{% endif %}
+  </section>
+  {% if closed %}
+    <section class="card">
+      <h2>Paid one-time bills</h2>
+      <ul class="spend-list">
+        {% for c in closed %}<li><a href="/bills/{{ c.id }}/edit"><div class="grow"><strong>{{ c.name }}</strong>
+          <span class="muted small">Paid {{ c.last_paid_on.strftime("%d %b %Y") if c.last_paid_on else "" }}</span></div>
+          <span class="amount">{{ c.amount_paise | inr }}</span></a></li>{% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

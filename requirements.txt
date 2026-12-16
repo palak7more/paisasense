@@ -17,6 +17,10 @@ python-dotenv==1.2.4       # reads settings from .env
 argon2-cffi==25.1.0        # password hashing (Argon2)
 tzdata==2026.6             # time zone data (Asia/Kolkata) on Windows
 
+# Bills and the assistant
+pypdf==7.4.0               # reads the text in PDF bills (no OCR)
+anthropic==2.22.0          # Claude AI, only used if ANTHROPIC_API_KEY is set and the user turns AI on
+
 # Tests
 pytest==9.2.0
 httpx==0.29.0              # needed by FastAPI's TestClient

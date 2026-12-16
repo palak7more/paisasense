@@ -18,9 +18,12 @@ from sqlmodel import Session, select
 from app.auth import hash_password
 from app.clock import today_ist
 from app.database import engine, run_migrations
-from app.models import Bill, BillShare, Budget, Family, FamilyMember, Goal, PayeeChoice, Spend, User
+from app.models import (
+    Account, Bill, BillShare, Budget, Commitment, Family, FamilyMember, Goal, Income, PayeeChoice, Spend, User,
+    UserSettings,
+)
 from app.routes.categories import user_categories
-from app.services.months import month_start, previous_month_start
+from app.services.months import month_start, next_month_start, previous_month_start
 from app.services.split import equal_split
 
 PASSWORD = "demo-pass-123"
@@ -101,8 +104,8 @@ def main() -> None:
         family = Family(name="Our Home", created_by=asha.id)
         session.add(family)
         session.flush()
-        for user in (asha, ravi):
-            session.add(FamilyMember(family_id=family.id, user_id=user.id))
+        for user, role in ((asha, "admin"), (ravi, "member")):
+            session.add(FamilyMember(family_id=family.id, user_id=user.id, role=role))
         # (bill, amount in paise, due in days, (Asha paid?, Ravi paid?))
         for name, paise, due_in, paid in [("Electricity", 184550, 2, (False, True)),
                                           ("Rent", 18000 * R, 12, (False, False)),
@@ -114,6 +117,18 @@ def main() -> None:
             for user, share, is_paid in zip((asha, ravi), equal_split(bill.amount_paise, 2), paid):
                 session.add(BillShare(bill_id=bill.id, user_id=user.id, share_paise=share, paid=is_paid,
                                       paid_on=today if is_paid else None))
+        # Money in, a plan for Safe-to-Spend, an account, and bills & subscriptions (Asha).
+        for user, rupees in ((asha, 42000), (ravi, 38000)):
+            for day in (last, month_start(today)):
+                session.add(Income(user_id=user.id, amount_paise=rupees * R, source="salary",
+                                   payer="Acme Pvt Ltd", received_on=day))
+        session.add(Account(user_id=asha.id, name="HDFC Savings", kind="bank", opening_balance_paise=12000 * R))
+        session.add(UserSettings(user_id=asha.id, monthly_budget_paise=36000 * R, savings_target_paise=5000 * R))
+        for name, kind, direction, rupees, freq, due_in in [
+                ("Netflix", "ott", "out", 649, "monthly", 4), ("Jio recharge", "mobile", "out", 899, "quarterly", 9),
+                ("Gym", "gym", "out", 1500, "monthly", 20), ("Salary", "salary", "in", 42000, "monthly", (next_month_start(today) - today).days)]:
+            session.add(Commitment(user_id=asha.id, name=name, kind=kind, direction=direction,
+                                   amount_paise=rupees * R, frequency=freq, next_due=today + timedelta(days=due_in)))
         session.commit()
 
     print("Demo data added. Log in as asha@demo.example or ravi@demo.example, password:", PASSWORD)

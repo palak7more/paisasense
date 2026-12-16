@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Notifications · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <h1>Notifications</h1>
+  <a href="/settings" class="icon-link" aria-label="Notification settings">{{ icon("settings") }}</a>
+</div>
+{% if notifications %}
+  <form method="post" action="/notifications/read-all" style="margin-bottom:0.8rem">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="link-button">Mark all as read</button>
+  </form>
+  {% set kind_icons = {"payment": "check", "bill": "calendar", "budget": "alert", "insight": "trend", "safety": "shield", "goal": "target", "family": "users"} %}
+  <ul class="note-list">
+    {% for n in notifications %}
+      <li class="{{ n.kind }} {% if not n.read %}unread{% endif %}">
+        <form method="post" action="/notifications/{{ n.id }}/open">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit">
+            <span class="nudge-icon">{{ icon(kind_icons.get(n.kind, "bell"), 20) }}</span>
+            <span class="grow"><strong>{{ n.title }}</strong><span class="small">{{ n.body }}</span>
+              <span class="muted small">{{ (n.created_at | ist).strftime("%d %b, %I:%M %p") }}</span></span>
+          </button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="card empty">
+    <span class="goal-icon" style="margin:0 auto">{{ icon("bell") }}</span>
+    <p>No notifications yet. You will see payment confirmations, bill reminders and alerts here.</p>
+  </section>
+{% endif %}
+</div>
+{% endblock %}

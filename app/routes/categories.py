@@ -13,7 +13,8 @@ from app.templating import render
 
 router = APIRouter()
 
-STARTING_CATEGORIES = ["Food", "Grocery", "Fare", "Shopping", "Bills", "Health", "Recharge", "Other"]
+STARTING_CATEGORIES = ["Food", "Grocery", "Fare", "Shopping", "Bills", "Health", "Recharge",
+                       "Education", "Entertainment", "Household", "Other"]
 MAX_NAME_LENGTH = 40
 
 

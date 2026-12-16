@@ -10,6 +10,7 @@ The text is never logged.
 """
 
 import hashlib
+import re
 import hmac
 import secrets
 
@@ -23,13 +24,16 @@ from app.clock import today_ist
 from app.config import SECRET_KEY
 from app.csrf import verify_csrf
 from app.database import get_session
-from app.models import ApiToken, Category, Spend, SmsReceipt, User
+from app.models import ApiToken, Category, Income, Spend, SmsReceipt, User
 from app.rate_limit import sms_limiter
 from app.routes.categories import (
     MAX_NAME_LENGTH, category_by_name, remember_choice, remembered_category,
 )
 from app.services.money import format_inr
-from app.services.sms_parser import MAX_SMS_LENGTH, IgnoredSms, categorise, parse_sms, payee_key
+from app.services import alerts
+from app.services.sms_parser import (
+    MAX_SMS_LENGTH, IgnoredSms, categorise, find_amount, find_date, find_payee, parse_sms, payee_key,
+)
 from app.templating import render
 
 router = APIRouter()
@@ -83,12 +87,21 @@ def receive_sms(body: SmsIn, user: User = Depends(token_user), session: Session 
         raise HTTPException(status_code=413, detail="Message is too long.")
 
     result = parse_sms(text)
-    if isinstance(result, IgnoredSms):
-        return {"status": "ignored", "reason": result.reason}
-
     fingerprint = sms_fingerprint(user.id, text)
     seen = session.exec(select(SmsReceipt).where(
         SmsReceipt.user_id == user.id, SmsReceipt.fingerprint == fingerprint)).first()
+
+    if isinstance(result, IgnoredSms):
+        # Not a spend, but some of these are still worth keeping (never OTPs, requests or future debits).
+        kept = keep_other_money_sms(session, user, text, result.reason) if not seen else None
+        if kept:
+            session.add(SmsReceipt(user_id=user.id, fingerprint=fingerprint))
+            session.commit()
+            return kept
+        if seen and result.reason in ("failed", "refund", "not a payment"):
+            return {"status": "duplicate"}
+        return {"status": "ignored", "reason": result.reason}
+
     if seen:
         return {"status": "duplicate"}
 
@@ -106,9 +119,40 @@ def receive_sms(body: SmsIn, user: User = Depends(token_user), session: Session 
     session.flush()  # gives the spend its id
     session.add(SmsReceipt(user_id=user.id, fingerprint=fingerprint, spend_id=spend.id))
     session.commit()
+    session.refresh(spend)
+    alerts.after_spend(session, user, spend, today)
 
     return {"status": "saved", "spend_id": spend.id, "amount": format_inr(spend.amount_paise),
             "payee": spend.payee, "category": category.name if category else "Needs a category"}
+
+
+RECEIVED_WORDS = re.compile(r"\b(credited|received|deposited)\b", re.IGNORECASE)
+
+
+def keep_other_money_sms(session: Session, user: User, text: str, reason: str) -> dict | None:
+    """Refunds become income, failed payments are kept (never counted), money received becomes
+    income. Returns the API answer, or None when the message is not kept. Commits nothing."""
+    amount = find_amount(text)
+    if amount is None:
+        return None
+    today = today_ist()
+    found_date = find_date(text)
+    day = found_date if found_date and found_date <= today else today
+    name = find_payee(text) or ""
+    if reason == "refund":
+        session.add(Income(user_id=user.id, amount_paise=amount, source="refund", payer=name, received_on=day, origin="sms"))
+        return {"status": "refund_saved", "amount": format_inr(amount)}
+    if reason == "failed":
+        session.add(Spend(user_id=user.id, amount_paise=amount, payee=name or "Unknown payee", spent_on=day,
+                          source="sms", status="failed"))
+        return {"status": "failed_saved", "amount": format_inr(amount)}
+    if reason == "not a payment" and RECEIVED_WORDS.search(text):
+        match = re.search(r"\bfrom\s+([A-Za-z][A-Za-z0-9 .&'-]{1,60}?)(?=\s+(?:in|on|to|ref|upi|via|a/c)\b|[.;,]|$)",
+                          text, re.IGNORECASE)
+        session.add(Income(user_id=user.id, amount_paise=amount, source="other",
+                           payer=" ".join(match.group(1).split()) if match else "", received_on=day, origin="sms"))
+        return {"status": "income_saved", "amount": format_inr(amount)}
+    return None
 
 
 # ---------------------------------------------------------------- token page

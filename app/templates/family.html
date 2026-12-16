@@ -44,7 +44,52 @@
       </div>
     {% endfor %}
   </div>
-  <p class="small muted">Amounts are spends each person marked as Family this month.</p>
+  <p class="small muted">Amounts are spends each person marked as Family this month. Personal spends are never shown to anyone else.</p>
+  <details class="how-light">
+    <summary>Roles &amp; permissions {% if my_role == "admin" %}(you are admin){% else %}· you: {{ role_names[my_role] }}{% endif %}</summary>
+    <ul class="spend-list">
+      {% for m in members %}
+        <li><div class="row">
+          <div class="grow"><strong>{{ "You" if m.id == user.id else m.name }}</strong>
+            <span class="muted small">{{ role_names[roles[m.id]] }}</span></div>
+          {% if my_role == "admin" and m.id != user.id %}
+            <form method="post" action="/family/members/{{ m.id }}/role" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <select name="role" aria-label="Role for {{ m.name }}">
+                {% for value, label in role_names.items() %}<option value="{{ value }}" {% if roles[m.id] == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <button type="submit" class="button secondary small-button">Save</button>
+            </form>
+            <form method="post" action="/family/members/{{ m.id }}/remove" class="inline" data-confirm="Remove {{ m.name }} from the family? Their personal data stays theirs.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="link-button small">Remove</button>
+            </form>
+          {% endif %}
+        </div></li>
+      {% endfor %}
+    </ul>
+    <p class="small muted">Admin: everything. Member: add bills, goals and invites. Can contribute: pay own shares and add to goals. View only: look.</p>
+  </details>
+</section>
+
+{# ---------------- settle up and goals ---------------- #}
+<section class="card">
+  <h2>Shared money</h2>
+  <div class="money-row two">
+    <a href="/family/settle"><p class="label">Settle up</p>
+      {% set mine = balances | selectattr("0.id", "equalto", user.id) | list %}
+      {% set owed = balances | selectattr("1.id", "equalto", user.id) | list %}
+      {% if mine %}<p class="stat negative">You owe {{ mine | sum(attribute="2") | inr }}</p>
+      {% elif owed %}<p class="stat good-num">Owed {{ owed | sum(attribute="2") | inr }}</p>
+      {% else %}<p class="stat">All square</p>{% endif %}</a>
+    <a href="/family/goals"><p class="label">Family goals</p>
+      <p class="stat">{{ goals | length }} goal{{ "s" if goals | length != 1 }}</p></a>
+  </div>
+  {% for g, saved in goals[:3] %}
+    <div class="bar-label" style="margin-top:0.6rem"><span>{{ g.name }}</span><span class="small">{{ saved | inr }} of {{ g.target_paise | inr }}</span></div>
+    <div class="bar"><div class="bar-fill goal-fill" style="width: {{ [saved * 100 // g.target_paise, 100] | min }}%"></div></div>
+  {% endfor %}
+  <p class="small" style="margin-bottom:0"><a href="/family/report">Monthly household report</a></p>
 </section>
 
 {# ---------------- bills ---------------- #}
@@ -75,7 +120,7 @@
           {% endfor %}
         </ul>
         <div class="bill-actions">
-          {% if v.my_share %}
+          {% if v.my_share and can_contribute %}
             <form method="post" action="/family/bills/{{ v.bill.id }}/paid" class="inline">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
               <button type="submit" class="button small-button {% if v.my_share.paid %}secondary{% endif %}">
@@ -83,7 +128,7 @@
               </button>
             </form>
           {% endif %}
-          {% if v.bill.created_by == user.id %}
+          {% if v.bill.created_by == user.id or my_role == "admin" %}
             <form method="post" action="/family/bills/{{ v.bill.id }}/delete" class="inline"
                   data-confirm="Delete this bill for everyone?">
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -100,6 +145,18 @@
 
 </div>
 <div class="dash-col">
+
+{% if categories %}
+<section class="card">
+  <h2>Family spending by category</h2>
+  <ul class="bars">
+    {% for name, paise in categories %}
+      <li><div class="bar-label"><span>{{ name }}</span><span>{{ paise | inr }}</span></div>
+        <div class="bar"><div class="bar-fill" style="width: {{ paise * 100 // categories[0][1] }}%"></div></div></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 
 {# ---------------- family spends ---------------- #}
 <section class="card">
@@ -121,6 +178,7 @@
 </section>
 
 {# ---------------- add a bill ---------------- #}
+{% if can_add %}
 <section class="card">
   <h2>Add a bill</h2>
   <form method="post" action="/family/bills" class="stack">
@@ -145,8 +203,10 @@
     <button type="submit" class="button">Add bill</button>
   </form>
 </section>
+{% endif %}
 
 {# ---------------- invites ---------------- #}
+{% if can_add %}
 <section class="card">
   <h2>Invite someone</h2>
   {% for i in invites %}
@@ -157,6 +217,7 @@
     <button type="submit" class="button secondary block">Make an invite code (lasts 48 hours)</button>
   </form>
 </section>
+{% endif %}
 
 <form method="post" action="/family/leave" class="delete-form" data-confirm="Leave {{ family.name }}?">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

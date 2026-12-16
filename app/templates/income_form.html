@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Edit income · PaisaSense{% endblock %}
+{% block content %}
+<div class="narrow">
+<div class="page-head">
+  <a href="/income?month={{ income.received_on.strftime('%Y-%m') }}" class="icon-link" aria-label="Back">{{ icon("back") }}</a>
+  <h1>Edit income</h1><span style="width:40px"></span>
+</div>
+<section class="card">
+  <form method="post" action="/income/{{ income.id }}/edit" class="stack">
+    {% include "_income_fields.html" %}
+    <button type="submit" class="button">Save changes</button>
+  </form>
+</section>
+<form method="post" action="/income/{{ income.id }}/delete" class="delete-form" data-confirm="Delete this income? This cannot be undone.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="button danger">Delete income</button>
+</form>
+</div>
+{% endblock %}
